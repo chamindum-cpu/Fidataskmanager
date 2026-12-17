@@ -1,0 +1,417 @@
+.gantt-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.gantt-toolbar {
+  padding: 12px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.gantt-legend {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  align-items: center;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.gantt-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+}
+
+.gantt-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  display: inline-block;
+}
+
+.gantt-board {
+  display: flex;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+
+.gantt-left {
+  width: 310px;
+  min-width: 240px;
+  flex-shrink: 0;
+  border-right: 1px solid var(--border-strong);
+  background: var(--bg-card);
+  z-index: 2;
+}
+
+.gantt-left-header {
+  height: 54px;
+  padding: 0 14px;
+  display: grid;
+  grid-template-columns: 1fr 56px 54px;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  background: var(--bg-disabled);
+  border-bottom: 1px solid var(--border);
+}
+
+.gantt-left-row {
+  height: 48px;
+  padding: 0 14px;
+  display: grid;
+  grid-template-columns: 1fr 56px 54px;
+  align-items: center;
+  gap: 6px;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.gantt-left-row:hover {
+  background: var(--bg-hover-blue);
+}
+
+.gantt-task-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.gantt-right {
+  flex: 1;
+  overflow-x: auto;
+  position: relative;
+  min-width: 0;
+}
+
+.gantt-timeline-header {
+  height: 54px;
+  display: flex;
+  background: var(--bg-disabled);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 3;
+}
+
+.gantt-day-cell {
+  flex-shrink: 0;
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 10.5px;
+  color: var(--text-muted);
+  user-select: none;
+}
+
+.gantt-day-cell.weekend {
+  background: rgba(26, 26, 26, 0.03);
+}
+
+body.dark-mode .gantt-day-cell.weekend {
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.gantt-day-cell.today {
+  background: rgba(113, 189, 67, 0.14);
+  color: var(--fida-green);
+  font-weight: 700;
+}
+
+.gantt-rows-canvas {
+  position: relative;
+}
+
+.gantt-grid-bg {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  pointer-events: none;
+}
+
+.gantt-grid-col {
+  flex-shrink: 0;
+  border-right: 1px dashed var(--border);
+  height: 100%;
+}
+
+.gantt-grid-col.weekend {
+  background: rgba(26, 26, 26, 0.02);
+}
+
+body.dark-mode .gantt-grid-col.weekend {
+  background: rgba(255, 255, 255, 0.018);
+}
+
+.gantt-today-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--fida-green);
+  z-index: 4;
+  pointer-events: none;
+}
+
+.gantt-bar-row {
+  height: 48px;
+  position: relative;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+}
+
+.gantt-bar {
+  position: absolute;
+  height: 26px;
+  border-radius: 8px;
+  overflow: hidden;
+  cursor: grab;
+  display: flex;
+  align-items: center;
+  box-shadow: 0 2px 8px rgba(26, 26, 26, 0.14);
+  transition: transform 0.15s var(--ease-out), box-shadow 0.15s;
+  z-index: 5;
+  user-select: none;
+}
+
+.gantt-bar.dragging {
+  cursor: grabbing;
+  opacity: 0.92;
+  box-shadow: 0 10px 26px rgba(26, 26, 26, 0.30);
+  z-index: 12;
+  transition: none;
+}
+
+.gantt-resize-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  cursor: ew-resize;
+  z-index: 8;
+  transition: background 0.15s;
+}
+
+.gantt-resize-handle:hover {
+  background: rgba(255, 255, 255, 0.45);
+}
+
+.gantt-resize-handle.left { left: 0; }
+.gantt-resize-handle.right { right: 0; }
+
+.gantt-bar.link-source {
+  outline: 2.5px solid #F5C518;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px rgba(245, 197, 24, 0.25);
+}
+
+.gantt-bar.link-target-ready {
+  cursor: crosshair !important;
+}
+
+.gantt-bar.link-target-ready:hover {
+  outline: 2.5px solid #71BD43;
+  outline-offset: 2px;
+}
+
+.gantt-link-dot {
+  position: absolute;
+  right: -8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  border: 2.5px solid #18A5DD;
+  box-shadow: 0 0 0 2px rgba(24, 165, 221, 0.22);
+  z-index: 10;
+  cursor: crosshair;
+  opacity: 0.95;
+  transition: transform 0.15s, background 0.15s, border-color 0.15s;
+}
+
+.gantt-bar-row:hover .gantt-link-dot,
+.gantt-bar.link-source .gantt-link-dot {
+  opacity: 1;
+}
+
+.gantt-link-dot:hover {
+  transform: translateY(-50%) scale(1.22);
+  background: #71BD43;
+  border-color: #71BD43;
+}
+
+.gantt-link-banner {
+  padding: 10px 16px;
+  border-radius: var(--radius-md);
+  background: rgba(245, 197, 24, 0.18);
+  border: 1px solid rgba(245, 197, 24, 0.55);
+  color: var(--text-primary);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.gantt-dep-list {
+  max-height: 165px;
+  overflow-y: auto;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: var(--bg-disabled);
+}
+
+.gantt-dep-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 6px;
+}
+
+.gantt-dep-item:hover {
+  background: var(--bg-hover-blue);
+}
+
+.gantt-edit-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.gantt-edit-btn:hover {
+  border-color: var(--fida-green);
+  color: var(--fida-green);
+}
+
+.gantt-bar:hover {
+  transform: translateY(-1px) scaleY(1.04);
+  box-shadow: 0 6px 16px rgba(26, 26, 26, 0.22);
+}
+
+.gantt-bar.critical {
+  background: rgba(227, 68, 34, 0.26);
+  border: 1.5px solid #E34422;
+}
+
+.gantt-bar.critical .gantt-bar-fill {
+  background: linear-gradient(90deg, #E34422, #F97316);
+}
+
+.gantt-bar.normal {
+  background: rgba(24, 165, 221, 0.22);
+  border: 1.5px solid #18A5DD;
+}
+
+.gantt-bar.normal .gantt-bar-fill {
+  background: linear-gradient(90deg, #18A5DD, #0EA5E9);
+}
+
+.gantt-bar.done {
+  background: rgba(113, 189, 67, 0.24);
+  border: 1.5px solid #71BD43;
+}
+
+.gantt-bar.done .gantt-bar-fill {
+  background: linear-gradient(90deg, #71BD43, #5BA632);
+}
+
+.gantt-bar-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  transition: width 0.3s var(--ease-out);
+}
+
+.gantt-bar-label {
+  position: relative;
+  z-index: 2;
+  padding: 0 8px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.65);
+}
+
+body.dark-mode .gantt-bar-label {
+  color: #FFFFFF;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+}
+
+.gantt-svg-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 7;
+}
+
+.gantt-tooltip {
+  position: fixed;
+  z-index: 500;
+  background: #1A1A1A;
+  color: #FFFFFF;
+  padding: 12px 14px;
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  font-size: 12px;
+  pointer-events: none;
+  max-width: 290px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+@media (max-width: 768px) {
+  .gantt-left {
+    width: 190px;
+    min-width: 170px;
+  }
+  .gantt-left-header, .gantt-left-row {
+    grid-template-columns: 1fr 44px;
+  }
+  .gantt-hide-sm {
+    display: none;
+  }
+}

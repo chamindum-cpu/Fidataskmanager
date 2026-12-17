@@ -1,0 +1,387 @@
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'Poppins', system-ui, -apple-system, sans-serif;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--text-primary);
+  background-color: var(--bg-page);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4 {
+  font-family: 'Poppins', sans-serif;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+a { color: inherit; text-decoration: none; }
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
+
+.fida-rainbow-bar {
+  height: 4px;
+  width: 100%;
+  background: var(--fida-rainbow);
+}
+
+/* FIDA CRM Card Primitives */
+.sf-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out), border-color 0.2s;
+}
+
+.sf-card-glass {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-md);
+  position: relative;
+  overflow: hidden;
+}
+
+.sf-card-glass::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3.5px;
+  background: var(--fida-rainbow);
+}
+
+.sf-card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--fida-green);
+}
+
+/* Buttons — Exact FIDA CRM Style (#1A1A1A primary, #71BD43 focus) */
+.sf-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border-radius: var(--radius-md);
+  font-family: 'Poppins', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all 0.18s var(--ease-out);
+  white-space: nowrap;
+}
+
+.sf-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.sf-btn-primary {
+  background: #1A1A1A;
+  color: #FFFFFF;
+}
+.sf-btn-primary:hover:not(:disabled) { background: #333333; transform: translateY(-1px); }
+
+body.dark-mode .sf-btn-primary {
+  background: var(--fida-green);
+  color: #0B0F17;
+}
+body.dark-mode .sf-btn-primary:hover:not(:disabled) { filter: brightness(1.08); }
+
+.sf-btn-secondary {
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+.sf-btn-secondary:hover:not(:disabled) {
+  background: var(--bg-hover-blue);
+  border-color: var(--fida-green);
+}
+
+.sf-btn-ghost {
+  background: transparent;
+  color: var(--text-secondary);
+}
+.sf-btn-ghost:hover:not(:disabled) {
+  background: var(--bg-hover-blue);
+  color: var(--text-primary);
+}
+
+.sf-btn-danger {
+  background: rgba(227, 68, 34, 0.10);
+  color: var(--fida-red);
+  border-color: rgba(227, 68, 34, 0.25);
+}
+.sf-btn-danger:hover:not(:disabled) { background: var(--fida-red); color: #fff; }
+
+.sf-btn-sm { padding: 6px 11px; font-size: 12px; border-radius: var(--radius-sm); }
+
+/* Inputs — Exact FIDA CRM #F4F4F2 warm input + #71BD43 focus */
+.sf-input, .sf-select, .sf-textarea {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border-strong);
+  background: var(--bg-disabled);
+  color: var(--text-primary);
+  font-family: 'Poppins', sans-serif;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.18s, box-shadow 0.18s, background 0.18s;
+}
+
+.sf-input:focus, .sf-select:focus, .sf-textarea:focus {
+  border-color: var(--fida-green);
+  background: var(--bg-card);
+  box-shadow: 0 0 0 3px rgba(113, 189, 67, 0.14);
+}
+
+.sf-label {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  margin-bottom: 5px;
+}
+
+/* Badges — Exact FIDA 4-Color Palette */
+.sf-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.badge-high { background: rgba(227, 68, 34, 0.13); color: #E34422; }
+.badge-medium { background: rgba(245, 197, 24, 0.20); color: #B48A04; }
+.badge-low { background: rgba(113, 189, 67, 0.15); color: #4E8F28; }
+.badge-todo { background: rgba(26, 26, 26, 0.08); color: var(--text-secondary); }
+.badge-progress { background: rgba(24, 165, 221, 0.14); color: #1290C2; }
+.badge-done { background: rgba(113, 189, 67, 0.16); color: #4E8F28; }
+.badge-hold { background: rgba(245, 197, 24, 0.20); color: #B48A04; }
+
+body.dark-mode .badge-medium,
+body.dark-mode .badge-hold { color: #F5C518; }
+body.dark-mode .badge-low,
+body.dark-mode .badge-done { color: #71BD43; }
+body.dark-mode .badge-progress { color: #38BDF8; }
+
+/* Data Table */
+.sf-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+}
+
+.sf-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.sf-table th {
+  text-align: left;
+  padding: 12px 14px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-disabled);
+}
+
+.sf-table td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-primary);
+  vertical-align: middle;
+}
+
+.sf-table tbody tr:hover { background: var(--bg-hover-blue); }
+
+/* Modal */
+.sf-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--bg-overlay);
+  backdrop-filter: blur(5px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 1000;
+}
+
+.sf-modal {
+  width: 100%;
+  max-width: 640px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
+  padding: 24px;
+}
+
+.sf-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+/* KPI Grid */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 16px;
+}
+
+.kpi-card {
+  padding: 18px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.kpi-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+}
+
+.kpi-value {
+  font-family: 'Poppins', sans-serif;
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.kpi-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.kpi-sub {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.form-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+/* Responsive Page Structure Utilities */
+.page-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+.page-header {
+  padding: 20px 22px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.page-header-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.toolbar-row {
+  padding: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.toolbar-filters {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  flex: 1 1 320px;
+  justify-content: flex-end;
+}
+
+.tabs-scroll {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  max-width: 100%;
+}
+
+.kanban-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.split-2-col {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+@media (max-width: 1180px) {
+  .kanban-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 860px) {
+  .split-2-col { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 768px) {
+  .form-grid-2 { grid-template-columns: 1fr; }
+  .kanban-grid { grid-template-columns: 1fr; }
+  .page-header { padding: 16px; }
+  .toolbar-filters { justify-content: flex-start; }
+  .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .kpi-card { padding: 14px; }
+  .kpi-value { font-size: 22px; }
+}
+
+@media (max-width: 460px) {
+  .kpi-grid { grid-template-columns: 1fr; }
+}

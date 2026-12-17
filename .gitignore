@@ -1,0 +1,29 @@
+# .NET / Visual Studio
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+[Dd]ebug/
+[Rr]elease/
+TestResults/
+*.log
+
+# Backend uploads & local secrets
+backend/uploads/*
+!backend/uploads/.gitkeep
+backend/src/FidaTaskManager.Api/uploads/*
+appsettings.Local.json
+
+# Node / Vite / React
+node_modules/
+frontend/dist/
+frontend/.env.local
+frontend/.env.*.local
+npm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db

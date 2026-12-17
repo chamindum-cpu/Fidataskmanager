@@ -1,0 +1,105 @@
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap');
+
+/* ==========================================================
+   FIDA CRM DESIGN TOKENS — LIGHT MODE (Exact Sales Funnel CRM)
+   ========================================================== */
+:root {
+  /* FIDA 4-Color Brand Palette */
+  --fida-green: #71BD43;
+  --fida-blue: #18A5DD;
+  --fida-yellow: #F5C518;
+  --fida-red: #E34422;
+  --fida-dark: #1A1A1A;
+  --fida-rainbow: linear-gradient(90deg, #71BD43 0%, #18A5DD 35%, #F5C518 70%, #E34422 100%);
+
+  /* Semantic Aliases mapped to FIDA CRM */
+  --blue: #18A5DD;
+  --blue-light: #38BDF8;
+  --blue-deep: #1290C2;
+  --blue-glow: rgba(113, 189, 67, 0.16);
+  --indigo: #1A1A1A;
+  --violet: #18A5DD;
+  --emerald: #71BD43;
+  --amber: #F5C518;
+  --rose: #E34422;
+  --red: #E34422;
+  --green: #71BD43;
+
+  --bg-page: #F4F4F2;
+  --bg-card: #FFFFFF;
+  --bg-card-hover: #FAFAF8;
+  --bg-glass: rgba(255, 255, 255, 0.92);
+  --bg-disabled: #F4F4F2;
+  --bg-overlay: rgba(26, 26, 26, 0.48);
+
+  --text-primary: #1A1A1A;
+  --text-secondary: rgba(26, 26, 26, 0.72);
+  --text-muted: rgba(26, 26, 26, 0.48);
+  --placeholder: rgba(26, 26, 26, 0.32);
+
+  --border: rgba(26, 26, 26, 0.09);
+  --border-strong: rgba(26, 26, 26, 0.16);
+  --border-focus: #71BD43;
+
+  --bg-hover-blue: rgba(113, 189, 67, 0.08);
+  --bg-active-blue: rgba(113, 189, 67, 0.14);
+  --bg-danger-hover: rgba(227, 68, 34, 0.09);
+
+  --shadow-xs: 0 1px 2px rgba(26, 26, 26, 0.04);
+  --shadow-sm: 0 2px 10px rgba(26, 26, 26, 0.05);
+  --shadow-md: 0 8px 24px rgba(26, 26, 26, 0.08);
+  --shadow-lg: 0 16px 44px rgba(26, 26, 26, 0.12);
+
+  /* FIDA CRM Crisp White Sidebar */
+  --sidebar-bg: #FFFFFF;
+  --sidebar-border: rgba(26, 26, 26, 0.08);
+  --sidebar-text: rgba(26, 26, 26, 0.52);
+  --sidebar-text-active: #1A1A1A;
+  --sidebar-active: rgba(113, 189, 67, 0.10);
+  --sidebar-hover: rgba(26, 26, 26, 0.04);
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-full: 9999px;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --sidebar-width: 256px;
+  --sidebar-collapsed: 76px;
+  --navbar-height: 64px;
+}
+
+/* ==========================================================
+   DARK MODE — FIDA CRM Dark
+   ========================================================== */
+body.dark-mode {
+  --bg-page: #0B0F17;
+  --bg-card: #121824;
+  --bg-card-hover: #172030;
+  --bg-glass: rgba(18, 24, 36, 0.90);
+  --bg-disabled: #0F141F;
+
+  --text-primary: #F4F4F2;
+  --text-secondary: rgba(244, 244, 242, 0.78);
+  --text-muted: rgba(244, 244, 242, 0.50);
+  --placeholder: rgba(244, 244, 242, 0.32);
+
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.15);
+
+  --bg-hover-blue: rgba(113, 189, 67, 0.12);
+  --bg-active-blue: rgba(113, 189, 67, 0.18);
+  --bg-danger-hover: rgba(227, 68, 34, 0.14);
+
+  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 16px 44px rgba(0, 0, 0, 0.60);
+
+  --sidebar-bg: #101521;
+  --sidebar-border: rgba(255, 255, 255, 0.07);
+  --sidebar-text: rgba(244, 244, 242, 0.58);
+  --sidebar-text-active: #FFFFFF;
+  --sidebar-active: rgba(113, 189, 67, 0.14);
+  --sidebar-hover: rgba(255, 255, 255, 0.05);
+}

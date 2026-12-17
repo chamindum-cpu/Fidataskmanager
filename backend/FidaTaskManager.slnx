@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/FidaTaskManager.Api/FidaTaskManager.Api.csproj" />
+    <Project Path="src/FidaTaskManager.Application/FidaTaskManager.Application.csproj" />
+    <Project Path="src/FidaTaskManager.Domain/FidaTaskManager.Domain.csproj" />
+    <Project Path="src/FidaTaskManager.Infrastructure/FidaTaskManager.Infrastructure.csproj" />
+  </Folder>
+</Solution>
