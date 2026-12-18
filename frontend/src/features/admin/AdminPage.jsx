@@ -20,10 +20,12 @@ import {
 import toast from 'react-hot-toast';
 import { apiClient } from '../../api/axiosClient';
 import { useAuth } from '../../context/AuthContext';
+import { useConfirm } from '../../context/ConfirmContext';
 import UserRightsTab from './UserRightsTab';
 
 export default function AdminPage() {
   const { user, isAdmin } = useAuth();
+  const { confirm } = useConfirm();
   const isSuperAdmin = user?.roleName === 'SuperAdmin';
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -115,7 +117,8 @@ export default function AdminPage() {
   };
 
   const handleDeleteClient = async (client) => {
-    if (!window.confirm(`Delete client "${client.clientName}"?`)) return;
+    const ok = await confirm({ title: 'Delete Client', message: `Delete client "${client.clientName}"?`, confirmText: 'Delete' });
+    if (!ok) return;
     try {
       await apiClient.delete(`/clients/${client.clientId}`);
       toast.success('Client removed.');
@@ -139,7 +142,8 @@ export default function AdminPage() {
   };
 
   const handleDeleteContact = async (contactId) => {
-    if (!window.confirm('Remove this contact?')) return;
+    const ok = await confirm({ title: 'Remove Contact', message: 'Remove this contact?', confirmText: 'Remove' });
+    if (!ok) return;
     try {
       await apiClient.delete(`/clients/contacts/${contactId}`);
       toast.success('Contact removed.');
@@ -163,7 +167,8 @@ export default function AdminPage() {
   };
 
   const handleDeleteHoliday = async (id) => {
-    if (!window.confirm('Delete this holiday?')) return;
+    const ok = await confirm({ title: 'Delete Holiday', message: 'Delete this holiday?', confirmText: 'Delete' });
+    if (!ok) return;
     try {
       await apiClient.delete(`/holidays/${id}`);
       toast.success('Holiday deleted.');
@@ -218,7 +223,13 @@ export default function AdminPage() {
   const handleToggleUserStatus = async (u) => {
     const nextActive = u.isActive === false;
     const actionLabel = nextActive ? 'activate' : 'deactivate';
-    if (!window.confirm(`Are you sure you want to ${actionLabel} @${u.username}?`)) return;
+    const ok = await confirm({
+      title: nextActive ? 'Activate User' : 'Deactivate User',
+      message: `Are you sure you want to ${actionLabel} @${u.username}?`,
+      confirmText: nextActive ? 'Activate' : 'Deactivate',
+      variant: nextActive ? 'primary' : 'danger',
+    });
+    if (!ok) return;
     try {
       await apiClient.patch(`/admin/users/${u.userId}/status`, { isActive: nextActive });
       toast.success(`User @${u.username} is now ${nextActive ? 'Active' : 'Inactive'}.`);

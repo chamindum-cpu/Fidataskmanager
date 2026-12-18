@@ -3,8 +3,10 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Layers, Plus, Trash2, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { apiClient } from '../../api/axiosClient';
+import { useConfirm } from '../../context/ConfirmContext';
 
 export default function TemplatesPage() {
+  const { confirm } = useConfirm();
   const qc = useQueryClient();
   const [showCreate, setShowCreate] = useState(false);
   const [form, setForm] = useState({ templateName: '', section: 'General', timeRange: '30 Days', description: '' });
@@ -28,7 +30,8 @@ export default function TemplatesPage() {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Delete template?')) return;
+    const ok = await confirm({ title: 'Delete Template', message: 'Delete this project template?', confirmText: 'Delete' });
+    if (!ok) return;
     await apiClient.delete(`/templates/${id}`);
     toast.success('Template deleted.');
     qc.invalidateQueries({ queryKey: ['templates'] });

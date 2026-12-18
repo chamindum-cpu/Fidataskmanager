@@ -5,8 +5,10 @@ import { FileText, Plus, Save, Trash2, Search, Eye, Edit3, FolderKanban } from '
 import DOMPurify from 'dompurify';
 import toast from 'react-hot-toast';
 import { apiClient } from '../../api/axiosClient';
+import { useConfirm } from '../../context/ConfirmContext';
 
 export default function DocsWikiPage() {
+  const { confirm } = useConfirm();
   const [searchParams] = useSearchParams();
   const qc = useQueryClient();
 
@@ -79,7 +81,8 @@ export default function DocsWikiPage() {
   };
 
   const handleDelete = async (docId) => {
-    if (!window.confirm('Delete this document permanently?')) return;
+    const ok = await confirm({ title: 'Delete Wiki Page', message: 'Delete this document permanently?', confirmText: 'Delete' });
+    if (!ok) return;
     try {
       await apiClient.delete(`/docs/${docId}`);
       toast.success('Document deleted.');

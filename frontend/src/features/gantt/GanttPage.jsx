@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { apiClient } from '../../api/axiosClient';
+import { useConfirm } from '../../context/ConfirmContext';
 import './GanttPage.css';
 
 const DAY_MS = 86_400_000;
@@ -39,6 +40,7 @@ const toDateTimeLocal = (val) => {
 
 export default function GanttPage() {
   const { projectId } = useParams();
+  const { confirm } = useConfirm();
   const navigate = useNavigate();
   const qc = useQueryClient();
 
@@ -666,10 +668,9 @@ export default function GanttPage() {
                             strokeWidth="2"
                             markerEnd={n.isCritical ? 'url(#gantt-arrow-crit)' : 'url(#gantt-arrow)'}
                             style={{ pointerEvents: 'stroke', cursor: 'pointer' }}
-                            onClick={() => {
-                              if (window.confirm('Remove this dependency link?')) {
-                                removeDependency(depId, n);
-                              }
+                            onClick={async () => {
+                              const ok = await confirm({ title: 'Remove Dependency', message: 'Remove this dependency link?', confirmText: 'Remove' });
+                              if (ok) removeDependency(depId, n);
                             }}
                           >
                             <title>Click arrow to remove dependency</title>

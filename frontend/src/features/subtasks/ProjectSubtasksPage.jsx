@@ -29,6 +29,7 @@ import DOMPurify from 'dompurify';
 import toast from 'react-hot-toast';
 import { apiClient } from '../../api/axiosClient';
 import { useAuth } from '../../context/AuthContext';
+import { useConfirm } from '../../context/ConfirmContext';
 import ProjectChartsOverview from './ProjectChartsOverview';
 import AddSubTaskModal from './AddSubTaskModal';
 import SubtaskDrawer from './SubtaskDrawer';
@@ -42,6 +43,7 @@ const DEFAULT_COLUMNS = [
 export default function ProjectSubtasksPage() {
   const { projectId } = useParams();
   const { user, isAdmin } = useAuth();
+  const { confirm } = useConfirm();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -92,53 +94,7 @@ export default function ProjectSubtasksPage() {
     queryKey: ['assignable-users'],
     queryFn: async () => {
       try {
-        const isOwnerOrAdmin = isAdmin || projectAccess?.isOwner || project?.taskMasterId === user?.userId;
-
-  const handleSaveHierarchy = async (e) => {
-    e.preventDefault();
-    if (!hierarchyForm.userId) return;
-    try {
-      await apiClient.put(`/projects/${projectId}/hierarchy`, {
-        userId: Number(hierarchyForm.userId),
-        hierarchyLevel: Number(hierarchyForm.hierarchyLevel),
-        roleTitle: hierarchyForm.roleTitle,
-        canManageGantt: Boolean(hierarchyForm.canManageGantt),
-      });
-      toast.success('Project hierarchy updated.');
-      setHierarchyForm({ userId: '', hierarchyLevel: 3, roleTitle: 'Team Member', canManageGantt: false });
-      qc.invalidateQueries({ queryKey: ['project-hierarchy', projectId] });
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Only Project Owner or Admin can assign hierarchy.');
-    }
-  };
-
-  const handleRemoveHierarchy = async (userId) => {
-    if (!window.confirm('Remove this member from project hierarchy?')) return;
-    try {
-      await apiClient.delete(`/projects/${projectId}/hierarchy/${userId}`);
-      toast.success('Member removed from hierarchy.');
-      qc.invalidateQueries({ queryKey: ['project-hierarchy', projectId] });
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Could not remove member.');
-    }
-  };
-
-  if (projectError?.response?.status === 403) {
-    return (
-      <div className="sf-card" style={{ padding: 40, textAlign: 'center', maxWidth: 520, margin: '40px auto' }}>
-        <ShieldAlert size={40} color="#E34422" style={{ margin: '0 auto 12px' }} />
-        <h2 style={{ fontSize: 19, fontWeight: 800, marginBottom: 6 }}>Access Restricted</h2>
-        <p style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 18 }}>
-          You are not assigned to this project. Only the Project Owner, assigned members, or Admins can view it.
-        </p>
-        <button className="sf-btn sf-btn-primary" onClick={() => navigate('/dashboard')}>
-          Back to Dashboard
-        </button>
-      </div>
-    );
-  }
-
-  return (await apiClient.get('/admin/users')).data;
+        return (await apiClient.get('/admin/users')).data;
       } catch {
         return [];
       }
@@ -156,53 +112,7 @@ export default function ProjectSubtasksPage() {
     retry: false,
     queryFn: async () => {
       try {
-        const isOwnerOrAdmin = isAdmin || projectAccess?.isOwner || project?.taskMasterId === user?.userId;
-
-  const handleSaveHierarchy = async (e) => {
-    e.preventDefault();
-    if (!hierarchyForm.userId) return;
-    try {
-      await apiClient.put(`/projects/${projectId}/hierarchy`, {
-        userId: Number(hierarchyForm.userId),
-        hierarchyLevel: Number(hierarchyForm.hierarchyLevel),
-        roleTitle: hierarchyForm.roleTitle,
-        canManageGantt: Boolean(hierarchyForm.canManageGantt),
-      });
-      toast.success('Project hierarchy updated.');
-      setHierarchyForm({ userId: '', hierarchyLevel: 3, roleTitle: 'Team Member', canManageGantt: false });
-      qc.invalidateQueries({ queryKey: ['project-hierarchy', projectId] });
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Only Project Owner or Admin can assign hierarchy.');
-    }
-  };
-
-  const handleRemoveHierarchy = async (userId) => {
-    if (!window.confirm('Remove this member from project hierarchy?')) return;
-    try {
-      await apiClient.delete(`/projects/${projectId}/hierarchy/${userId}`);
-      toast.success('Member removed from hierarchy.');
-      qc.invalidateQueries({ queryKey: ['project-hierarchy', projectId] });
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Could not remove member.');
-    }
-  };
-
-  if (projectError?.response?.status === 403) {
-    return (
-      <div className="sf-card" style={{ padding: 40, textAlign: 'center', maxWidth: 520, margin: '40px auto' }}>
-        <ShieldAlert size={40} color="#E34422" style={{ margin: '0 auto 12px' }} />
-        <h2 style={{ fontSize: 19, fontWeight: 800, marginBottom: 6 }}>Access Restricted</h2>
-        <p style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 18 }}>
-          You are not assigned to this project. Only the Project Owner, assigned members, or Admins can view it.
-        </p>
-        <button className="sf-btn sf-btn-primary" onClick={() => navigate('/dashboard')}>
-          Back to Dashboard
-        </button>
-      </div>
-    );
-  }
-
-  return (await apiClient.get(`/projects/${projectId}/access`)).data;
+        return (await apiClient.get(`/projects/${projectId}/access`)).data;
       } catch {
         return null;
       }
@@ -224,53 +134,7 @@ export default function ProjectSubtasksPage() {
     queryKey: ['subtask-meta-project', projectId],
     queryFn: async () => {
       try {
-        const isOwnerOrAdmin = isAdmin || projectAccess?.isOwner || project?.taskMasterId === user?.userId;
-
-  const handleSaveHierarchy = async (e) => {
-    e.preventDefault();
-    if (!hierarchyForm.userId) return;
-    try {
-      await apiClient.put(`/projects/${projectId}/hierarchy`, {
-        userId: Number(hierarchyForm.userId),
-        hierarchyLevel: Number(hierarchyForm.hierarchyLevel),
-        roleTitle: hierarchyForm.roleTitle,
-        canManageGantt: Boolean(hierarchyForm.canManageGantt),
-      });
-      toast.success('Project hierarchy updated.');
-      setHierarchyForm({ userId: '', hierarchyLevel: 3, roleTitle: 'Team Member', canManageGantt: false });
-      qc.invalidateQueries({ queryKey: ['project-hierarchy', projectId] });
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Only Project Owner or Admin can assign hierarchy.');
-    }
-  };
-
-  const handleRemoveHierarchy = async (userId) => {
-    if (!window.confirm('Remove this member from project hierarchy?')) return;
-    try {
-      await apiClient.delete(`/projects/${projectId}/hierarchy/${userId}`);
-      toast.success('Member removed from hierarchy.');
-      qc.invalidateQueries({ queryKey: ['project-hierarchy', projectId] });
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Could not remove member.');
-    }
-  };
-
-  if (projectError?.response?.status === 403) {
-    return (
-      <div className="sf-card" style={{ padding: 40, textAlign: 'center', maxWidth: 520, margin: '40px auto' }}>
-        <ShieldAlert size={40} color="#E34422" style={{ margin: '0 auto 12px' }} />
-        <h2 style={{ fontSize: 19, fontWeight: 800, marginBottom: 6 }}>Access Restricted</h2>
-        <p style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 18 }}>
-          You are not assigned to this project. Only the Project Owner, assigned members, or Admins can view it.
-        </p>
-        <button className="sf-btn sf-btn-primary" onClick={() => navigate('/dashboard')}>
-          Back to Dashboard
-        </button>
-      </div>
-    );
-  }
-
-  return (await apiClient.get(`/subtask-extras/meta/by-project/${projectId}`)).data;
+        return (await apiClient.get(`/subtask-extras/meta/by-project/${projectId}`)).data;
       } catch {
         return [];
       }
@@ -281,53 +145,7 @@ export default function ProjectSubtasksPage() {
     queryKey: ['custom-statuses', projectId],
     queryFn: async () => {
       try {
-        const isOwnerOrAdmin = isAdmin || projectAccess?.isOwner || project?.taskMasterId === user?.userId;
-
-  const handleSaveHierarchy = async (e) => {
-    e.preventDefault();
-    if (!hierarchyForm.userId) return;
-    try {
-      await apiClient.put(`/projects/${projectId}/hierarchy`, {
-        userId: Number(hierarchyForm.userId),
-        hierarchyLevel: Number(hierarchyForm.hierarchyLevel),
-        roleTitle: hierarchyForm.roleTitle,
-        canManageGantt: Boolean(hierarchyForm.canManageGantt),
-      });
-      toast.success('Project hierarchy updated.');
-      setHierarchyForm({ userId: '', hierarchyLevel: 3, roleTitle: 'Team Member', canManageGantt: false });
-      qc.invalidateQueries({ queryKey: ['project-hierarchy', projectId] });
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Only Project Owner or Admin can assign hierarchy.');
-    }
-  };
-
-  const handleRemoveHierarchy = async (userId) => {
-    if (!window.confirm('Remove this member from project hierarchy?')) return;
-    try {
-      await apiClient.delete(`/projects/${projectId}/hierarchy/${userId}`);
-      toast.success('Member removed from hierarchy.');
-      qc.invalidateQueries({ queryKey: ['project-hierarchy', projectId] });
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Could not remove member.');
-    }
-  };
-
-  if (projectError?.response?.status === 403) {
-    return (
-      <div className="sf-card" style={{ padding: 40, textAlign: 'center', maxWidth: 520, margin: '40px auto' }}>
-        <ShieldAlert size={40} color="#E34422" style={{ margin: '0 auto 12px' }} />
-        <h2 style={{ fontSize: 19, fontWeight: 800, marginBottom: 6 }}>Access Restricted</h2>
-        <p style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 18 }}>
-          You are not assigned to this project. Only the Project Owner, assigned members, or Admins can view it.
-        </p>
-        <button className="sf-btn sf-btn-primary" onClick={() => navigate('/dashboard')}>
-          Back to Dashboard
-        </button>
-      </div>
-    );
-  }
-
-  return (await apiClient.get('/customizations/statuses', { params: { taskId: projectId } })).data;
+        return (await apiClient.get('/customizations/statuses', { params: { taskId: projectId } })).data;
       } catch {
         return [];
       }
@@ -389,7 +207,8 @@ export default function ProjectSubtasksPage() {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Delete this subtask?')) return;
+    const ok = await confirm({ title: 'Delete Subtask', message: 'Delete this subtask? This action cannot be undone.', confirmText: 'Delete' });
+    if (!ok) return;
     try {
       await apiClient.delete(`/subtasks/${id}`);
       toast.success('Subtask deleted.');
@@ -411,7 +230,10 @@ export default function ProjectSubtasksPage() {
 
   const runBulkAction = async (action, intValue = null, dateValue = null) => {
     if (selectedIds.length === 0) return;
-    if (action === 'DELETE' && !window.confirm(`Delete ${selectedIds.length} selected subtasks?`)) return;
+    if (action === 'DELETE') {
+      const ok = await confirm({ title: 'Delete Selected Subtasks', message: `Delete ${selectedIds.length} selected subtasks?`, confirmText: 'Delete All' });
+      if (!ok) return;
+    }
     try {
       await apiClient.post('/subtask-extras/bulk', {
         subTaskIds: selectedIds,
@@ -576,7 +398,8 @@ export default function ProjectSubtasksPage() {
   };
 
   const handleRemoveHierarchy = async (userId) => {
-    if (!window.confirm('Remove this member from project hierarchy?')) return;
+    const ok = await confirm({ title: 'Remove Team Member', message: 'Remove this member from project hierarchy?', confirmText: 'Remove' });
+    if (!ok) return;
     try {
       await apiClient.delete(`/projects/${projectId}/hierarchy/${userId}`);
       toast.success('Member removed from hierarchy.');
@@ -639,53 +462,7 @@ export default function ProjectSubtasksPage() {
             { id: 'hierarchy', label: 'Team & Hierarchy', icon: Users },
           ].map((v) => {
             const Icon = v.icon;
-            const isOwnerOrAdmin = isAdmin || projectAccess?.isOwner || project?.taskMasterId === user?.userId;
-
-  const handleSaveHierarchy = async (e) => {
-    e.preventDefault();
-    if (!hierarchyForm.userId) return;
-    try {
-      await apiClient.put(`/projects/${projectId}/hierarchy`, {
-        userId: Number(hierarchyForm.userId),
-        hierarchyLevel: Number(hierarchyForm.hierarchyLevel),
-        roleTitle: hierarchyForm.roleTitle,
-        canManageGantt: Boolean(hierarchyForm.canManageGantt),
-      });
-      toast.success('Project hierarchy updated.');
-      setHierarchyForm({ userId: '', hierarchyLevel: 3, roleTitle: 'Team Member', canManageGantt: false });
-      qc.invalidateQueries({ queryKey: ['project-hierarchy', projectId] });
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Only Project Owner or Admin can assign hierarchy.');
-    }
-  };
-
-  const handleRemoveHierarchy = async (userId) => {
-    if (!window.confirm('Remove this member from project hierarchy?')) return;
-    try {
-      await apiClient.delete(`/projects/${projectId}/hierarchy/${userId}`);
-      toast.success('Member removed from hierarchy.');
-      qc.invalidateQueries({ queryKey: ['project-hierarchy', projectId] });
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Could not remove member.');
-    }
-  };
-
-  if (projectError?.response?.status === 403) {
-    return (
-      <div className="sf-card" style={{ padding: 40, textAlign: 'center', maxWidth: 520, margin: '40px auto' }}>
-        <ShieldAlert size={40} color="#E34422" style={{ margin: '0 auto 12px' }} />
-        <h2 style={{ fontSize: 19, fontWeight: 800, marginBottom: 6 }}>Access Restricted</h2>
-        <p style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 18 }}>
-          You are not assigned to this project. Only the Project Owner, assigned members, or Admins can view it.
-        </p>
-        <button className="sf-btn sf-btn-primary" onClick={() => navigate('/dashboard')}>
-          Back to Dashboard
-        </button>
-      </div>
-    );
-  }
-
-  return (
+            return (
               <button
                 key={v.id}
                 type="button"
@@ -747,53 +524,7 @@ export default function ProjectSubtasksPage() {
                   const trackedHrs = m?.trackedSeconds ? (m.trackedSeconds / 3600).toFixed(1) : '0.0';
                   const isChecked = selectedIds.includes(st.subTaskId);
 
-                  const isOwnerOrAdmin = isAdmin || projectAccess?.isOwner || project?.taskMasterId === user?.userId;
-
-  const handleSaveHierarchy = async (e) => {
-    e.preventDefault();
-    if (!hierarchyForm.userId) return;
-    try {
-      await apiClient.put(`/projects/${projectId}/hierarchy`, {
-        userId: Number(hierarchyForm.userId),
-        hierarchyLevel: Number(hierarchyForm.hierarchyLevel),
-        roleTitle: hierarchyForm.roleTitle,
-        canManageGantt: Boolean(hierarchyForm.canManageGantt),
-      });
-      toast.success('Project hierarchy updated.');
-      setHierarchyForm({ userId: '', hierarchyLevel: 3, roleTitle: 'Team Member', canManageGantt: false });
-      qc.invalidateQueries({ queryKey: ['project-hierarchy', projectId] });
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Only Project Owner or Admin can assign hierarchy.');
-    }
-  };
-
-  const handleRemoveHierarchy = async (userId) => {
-    if (!window.confirm('Remove this member from project hierarchy?')) return;
-    try {
-      await apiClient.delete(`/projects/${projectId}/hierarchy/${userId}`);
-      toast.success('Member removed from hierarchy.');
-      qc.invalidateQueries({ queryKey: ['project-hierarchy', projectId] });
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Could not remove member.');
-    }
-  };
-
-  if (projectError?.response?.status === 403) {
-    return (
-      <div className="sf-card" style={{ padding: 40, textAlign: 'center', maxWidth: 520, margin: '40px auto' }}>
-        <ShieldAlert size={40} color="#E34422" style={{ margin: '0 auto 12px' }} />
-        <h2 style={{ fontSize: 19, fontWeight: 800, marginBottom: 6 }}>Access Restricted</h2>
-        <p style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 18 }}>
-          You are not assigned to this project. Only the Project Owner, assigned members, or Admins can view it.
-        </p>
-        <button className="sf-btn sf-btn-primary" onClick={() => navigate('/dashboard')}>
-          Back to Dashboard
-        </button>
-      </div>
-    );
-  }
-
-  return (
+                  return (
                     <tr
                       key={st.subTaskId}
                       style={{ background: isChecked ? 'rgba(24,165,221,0.08)' : undefined }}
@@ -905,53 +636,7 @@ export default function ProjectSubtasksPage() {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: 14, alignItems: 'start' }}>
           {boardColumns.map((col) => {
             const colTasks = subtasks.filter((st) => getSubtaskColumnId(st) === col.customStatusId);
-            const isOwnerOrAdmin = isAdmin || projectAccess?.isOwner || project?.taskMasterId === user?.userId;
-
-  const handleSaveHierarchy = async (e) => {
-    e.preventDefault();
-    if (!hierarchyForm.userId) return;
-    try {
-      await apiClient.put(`/projects/${projectId}/hierarchy`, {
-        userId: Number(hierarchyForm.userId),
-        hierarchyLevel: Number(hierarchyForm.hierarchyLevel),
-        roleTitle: hierarchyForm.roleTitle,
-        canManageGantt: Boolean(hierarchyForm.canManageGantt),
-      });
-      toast.success('Project hierarchy updated.');
-      setHierarchyForm({ userId: '', hierarchyLevel: 3, roleTitle: 'Team Member', canManageGantt: false });
-      qc.invalidateQueries({ queryKey: ['project-hierarchy', projectId] });
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Only Project Owner or Admin can assign hierarchy.');
-    }
-  };
-
-  const handleRemoveHierarchy = async (userId) => {
-    if (!window.confirm('Remove this member from project hierarchy?')) return;
-    try {
-      await apiClient.delete(`/projects/${projectId}/hierarchy/${userId}`);
-      toast.success('Member removed from hierarchy.');
-      qc.invalidateQueries({ queryKey: ['project-hierarchy', projectId] });
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Could not remove member.');
-    }
-  };
-
-  if (projectError?.response?.status === 403) {
-    return (
-      <div className="sf-card" style={{ padding: 40, textAlign: 'center', maxWidth: 520, margin: '40px auto' }}>
-        <ShieldAlert size={40} color="#E34422" style={{ margin: '0 auto 12px' }} />
-        <h2 style={{ fontSize: 19, fontWeight: 800, marginBottom: 6 }}>Access Restricted</h2>
-        <p style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 18 }}>
-          You are not assigned to this project. Only the Project Owner, assigned members, or Admins can view it.
-        </p>
-        <button className="sf-btn sf-btn-primary" onClick={() => navigate('/dashboard')}>
-          Back to Dashboard
-        </button>
-      </div>
-    );
-  }
-
-  return (
+            return (
               <div
                 key={col.customStatusId}
                 onDragOver={(e) => e.preventDefault()}
@@ -980,53 +665,7 @@ export default function ProjectSubtasksPage() {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                   {colTasks.map((st) => {
                     const m = metaMap.get(st.subTaskId);
-                    const isOwnerOrAdmin = isAdmin || projectAccess?.isOwner || project?.taskMasterId === user?.userId;
-
-  const handleSaveHierarchy = async (e) => {
-    e.preventDefault();
-    if (!hierarchyForm.userId) return;
-    try {
-      await apiClient.put(`/projects/${projectId}/hierarchy`, {
-        userId: Number(hierarchyForm.userId),
-        hierarchyLevel: Number(hierarchyForm.hierarchyLevel),
-        roleTitle: hierarchyForm.roleTitle,
-        canManageGantt: Boolean(hierarchyForm.canManageGantt),
-      });
-      toast.success('Project hierarchy updated.');
-      setHierarchyForm({ userId: '', hierarchyLevel: 3, roleTitle: 'Team Member', canManageGantt: false });
-      qc.invalidateQueries({ queryKey: ['project-hierarchy', projectId] });
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Only Project Owner or Admin can assign hierarchy.');
-    }
-  };
-
-  const handleRemoveHierarchy = async (userId) => {
-    if (!window.confirm('Remove this member from project hierarchy?')) return;
-    try {
-      await apiClient.delete(`/projects/${projectId}/hierarchy/${userId}`);
-      toast.success('Member removed from hierarchy.');
-      qc.invalidateQueries({ queryKey: ['project-hierarchy', projectId] });
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Could not remove member.');
-    }
-  };
-
-  if (projectError?.response?.status === 403) {
-    return (
-      <div className="sf-card" style={{ padding: 40, textAlign: 'center', maxWidth: 520, margin: '40px auto' }}>
-        <ShieldAlert size={40} color="#E34422" style={{ margin: '0 auto 12px' }} />
-        <h2 style={{ fontSize: 19, fontWeight: 800, marginBottom: 6 }}>Access Restricted</h2>
-        <p style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 18 }}>
-          You are not assigned to this project. Only the Project Owner, assigned members, or Admins can view it.
-        </p>
-        <button className="sf-btn sf-btn-primary" onClick={() => navigate('/dashboard')}>
-          Back to Dashboard
-        </button>
-      </div>
-    );
-  }
-
-  return (
+                    return (
                       <div
                         key={st.subTaskId}
                         draggable
@@ -1097,53 +736,7 @@ export default function ProjectSubtasksPage() {
                 const ed = new Date(s.endDate);
                 return ed.getFullYear() === day.getFullYear() && ed.getMonth() === day.getMonth() && ed.getDate() === day.getDate();
               });
-              const isOwnerOrAdmin = isAdmin || projectAccess?.isOwner || project?.taskMasterId === user?.userId;
-
-  const handleSaveHierarchy = async (e) => {
-    e.preventDefault();
-    if (!hierarchyForm.userId) return;
-    try {
-      await apiClient.put(`/projects/${projectId}/hierarchy`, {
-        userId: Number(hierarchyForm.userId),
-        hierarchyLevel: Number(hierarchyForm.hierarchyLevel),
-        roleTitle: hierarchyForm.roleTitle,
-        canManageGantt: Boolean(hierarchyForm.canManageGantt),
-      });
-      toast.success('Project hierarchy updated.');
-      setHierarchyForm({ userId: '', hierarchyLevel: 3, roleTitle: 'Team Member', canManageGantt: false });
-      qc.invalidateQueries({ queryKey: ['project-hierarchy', projectId] });
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Only Project Owner or Admin can assign hierarchy.');
-    }
-  };
-
-  const handleRemoveHierarchy = async (userId) => {
-    if (!window.confirm('Remove this member from project hierarchy?')) return;
-    try {
-      await apiClient.delete(`/projects/${projectId}/hierarchy/${userId}`);
-      toast.success('Member removed from hierarchy.');
-      qc.invalidateQueries({ queryKey: ['project-hierarchy', projectId] });
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Could not remove member.');
-    }
-  };
-
-  if (projectError?.response?.status === 403) {
-    return (
-      <div className="sf-card" style={{ padding: 40, textAlign: 'center', maxWidth: 520, margin: '40px auto' }}>
-        <ShieldAlert size={40} color="#E34422" style={{ margin: '0 auto 12px' }} />
-        <h2 style={{ fontSize: 19, fontWeight: 800, marginBottom: 6 }}>Access Restricted</h2>
-        <p style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 18 }}>
-          You are not assigned to this project. Only the Project Owner, assigned members, or Admins can view it.
-        </p>
-        <button className="sf-btn sf-btn-primary" onClick={() => navigate('/dashboard')}>
-          Back to Dashboard
-        </button>
-      </div>
-    );
-  }
-
-  return (
+              return (
                 <div
                   key={day.toISOString()}
                   style={{

@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Zap, Plus, Trash2, ArrowRight, Sliders, CheckCircle2, PauseCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { apiClient } from '../../api/axiosClient';
+import { useConfirm } from '../../context/ConfirmContext';
 
 const TRIGGERS = [
   { value: 'ALL_SUBTASKS_DONE', label: 'When ALL Subtasks in a Project reach 100%' },
@@ -17,6 +18,7 @@ const ACTIONS = [
 ];
 
 export default function AutomationsPage() {
+  const { confirm } = useConfirm();
   const qc = useQueryClient();
   const [tab, setTab] = useState('automations');
 
@@ -69,7 +71,8 @@ export default function AutomationsPage() {
   };
 
   const handleDeleteRule = async (ruleId) => {
-    if (!window.confirm('Delete this automation rule?')) return;
+    const ok = await confirm({ title: 'Delete Automation Rule', message: 'Delete this automation rule?', confirmText: 'Delete' });
+    if (!ok) return;
     try {
       await apiClient.delete(`/automations/${ruleId}`);
       toast.success('Automation deleted.');
@@ -109,7 +112,8 @@ export default function AutomationsPage() {
   };
 
   const handleDeleteField = async (fieldId) => {
-    if (!window.confirm('Remove this custom field?')) return;
+    const ok = await confirm({ title: 'Remove Custom Field', message: 'Remove this custom field?', confirmText: 'Remove' });
+    if (!ok) return;
     try {
       await apiClient.delete(`/customizations/fields/${fieldId}`);
       toast.success('Custom field removed.');

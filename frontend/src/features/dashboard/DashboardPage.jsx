@@ -24,6 +24,7 @@ import {
 import toast from 'react-hot-toast';
 import { apiClient } from '../../api/axiosClient';
 import { useAuth } from '../../context/AuthContext';
+import { useConfirm } from '../../context/ConfirmContext';
 import ProjectModal from '../projects/ProjectModal';
 
 const priorityIdFromName = (name) => {
@@ -35,6 +36,7 @@ const priorityIdFromName = (name) => {
 
 export default function DashboardPage() {
   const { user, isAdmin, hasPermission } = useAuth();
+  const { confirm, prompt } = useConfirm();
   const canEditProjects = isAdmin || hasPermission('projects.edit');
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -178,7 +180,13 @@ export default function DashboardPage() {
   };
 
   const saveCurrentFilterView = async () => {
-    const label = window.prompt('Enter a name for this Saved Filter View:', search || (clientId ? 'Client View' : `${view.toUpperCase()} View`));
+    const label = await prompt({
+      title: 'Save Filter View',
+      message: 'Enter a name to pin this filter view to your Sidebar:',
+      defaultValue: search || (clientId ? 'Client View' : 'Board View'),
+      placeholder: 'e.g. Urgent Client Projects',
+      confirmText: 'Pin View',
+    });
     if (!label || !label.trim()) return;
     try {
       await apiClient.post('/customizations/favorites', {
@@ -195,7 +203,8 @@ export default function DashboardPage() {
   };
 
   const handleDelete = async (taskId) => {
-    if (!window.confirm('Hide / delete this project?')) return;
+    const ok = await confirm({ title: 'Remove Project', message: 'Hide / delete this project?', confirmText: 'Delete' });
+    if (!ok) return;
     try {
       await apiClient.delete(`/projects/${taskId}`);
       toast.success('Project removed.');
