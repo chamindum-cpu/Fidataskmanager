@@ -57,14 +57,14 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
-  const fetchBranding = async (code) => {
+  const fetchBranding = async (code, tokenOverride = accessToken) => {
     const clean = (code || '').trim().toUpperCase();
     if (!clean) return null;
     try {
       const { data } = await apiClient.get(`/tenant/branding/${encodeURIComponent(clean)}`);
       setBranding(data);
       setClientCode(data.clientCode);
-      setApiAuth(accessToken, data.clientCode);
+      setApiAuth(tokenOverride ?? sessionStorage.getItem('fida_token'), data.clientCode);
       return data;
     } catch {
       return null;
@@ -93,7 +93,7 @@ export function AuthProvider({ children }) {
     if (data.user?.themePreference) {
       setTheme(data.user.themePreference, false);
     }
-    await fetchBranding(data.clientCode);
+    await fetchBranding(data.clientCode, data.accessToken);
     return data;
   };
 

@@ -218,7 +218,8 @@ body.dark-mode .badge-progress { color: #38BDF8; }
 .sf-table tbody tr:hover { background: var(--bg-hover-blue); }
 
 /* Modal */
-.sf-modal-overlay {
+.sf-modal-overlay,
+.sf-modal-backdrop {
   position: fixed;
   inset: 0;
   background: var(--bg-overlay);
