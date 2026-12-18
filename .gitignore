@@ -16,6 +16,8 @@ backend/uploads/*
 !backend/uploads/.gitkeep
 backend/src/FidaTaskManager.Api/uploads/*
 appsettings.Local.json
+gcs-service-account.json
+**/gcs-service-account.json
 
 # Node / Vite / React
 node_modules/
