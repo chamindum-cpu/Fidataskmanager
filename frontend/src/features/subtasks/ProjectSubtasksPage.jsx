@@ -70,6 +70,7 @@ export default function ProjectSubtasksPage() {
     const d = new Date();
     return new Date(d.getFullYear(), d.getMonth(), 1);
   });
+  const [hoveredCalKey, setHoveredCalKey] = useState(null);
 
   // Project Docs inline editor
   const [activeDoc, setActiveDoc] = useState(null);
@@ -731,33 +732,49 @@ export default function ProjectSubtasksPage() {
               </div>
             ))}
             {calendarDays.map((day, i) => {
-              if (!day) return <div key={`empty-${i}`} style={{ minHeight: 88, background: 'var(--bg-disabled)', borderRadius: 8, opacity: 0.45 }} />;
+              if (!day) return <div key={`empty-${i}`} style={{ minHeight: 96, background: 'var(--bg-disabled)', borderRadius: 8, opacity: 0.45 }} />;
+              const dayMs = new Date(day.getFullYear(), day.getMonth(), day.getDate()).getTime();
+              const dayKey = `${day.getFullYear()}-${day.getMonth()}-${day.getDate()}`;
+              const colIdx = i % 7;
               const dayTasks = subtasks.filter((s) => {
-                const ed = new Date(s.endDate);
-                return ed.getFullYear() === day.getFullYear() && ed.getMonth() === day.getMonth() && ed.getDate() === day.getDate();
+                const sdRaw = new Date(s.startDate || s.endDate);
+                const edRaw = new Date(s.endDate || s.startDate);
+                const sdMs = new Date(sdRaw.getFullYear(), sdRaw.getMonth(), sdRaw.getDate()).getTime();
+                const edMs = new Date(edRaw.getFullYear(), edRaw.getMonth(), edRaw.getDate()).getTime();
+                return dayMs >= sdMs && dayMs <= (edMs < sdMs ? sdMs : edMs);
               });
+              const isHovered = hoveredCalKey === dayKey && dayTasks.length > 0;
               return (
                 <div
-                  key={day.toISOString()}
+                  key={dayKey}
+                  onMouseEnter={() => setHoveredCalKey(dayKey)}
+                  onMouseLeave={() => setHoveredCalKey((curr) => (curr === dayKey ? null : curr))}
                   style={{
-                    minHeight: 92,
+                    position: 'relative',
+                    minHeight: 102,
                     padding: 6,
                     borderRadius: 10,
-                    border: '1px solid var(--border)',
+                    border: dayTasks.length > 0 ? '1px solid var(--border-strong)' : '1px solid var(--border)',
                     background: 'var(--bg-card)',
                     display: 'flex',
                     flexDirection: 'column',
                     gap: 4,
+                    zIndex: isHovered ? 40 : 1,
                   }}
                 >
-                  <div style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--text-secondary)' }}>{day.getDate()}</div>
-                  {dayTasks.map((t) => (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--text-secondary)' }}>{day.getDate()}</span>
+                    {dayTasks.length > 0 && (
+                      <span style={{ fontSize: 9.5, fontWeight: 700, color: '#18A5DD' }}>{dayTasks.length}</span>
+                    )}
+                  </div>
+                  {dayTasks.slice(0, 3).map((t) => (
                     <div
                       key={t.subTaskId}
                       onClick={() => setDrawerSubTaskId(t.subTaskId)}
                       style={{
-                        fontSize: 11,
-                        padding: '3px 6px',
+                        fontSize: 10.5,
+                        padding: '2px 6px',
                         borderRadius: 6,
                         cursor: 'pointer',
                         background: t.completionPercentage === 100 ? 'rgba(113,189,67,0.18)' : 'rgba(24,165,221,0.16)',
@@ -767,11 +784,57 @@ export default function ProjectSubtasksPage() {
                         overflow: 'hidden',
                         textOverflow: 'ellipsis',
                       }}
-                      title={t.subTaskName}
                     >
                       {t.subTaskName}
                     </div>
                   ))}
+                  {dayTasks.length > 3 && (
+                    <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--text-muted)' }}>+{dayTasks.length - 3} more</div>
+                  )}
+
+                  {isHovered && (
+                    <div
+                      className="sf-card"
+                      style={{
+                        position: 'absolute',
+                        top: 'calc(100% + 4px)',
+                        ...(colIdx >= 4 ? { right: 0 } : { left: 0 }),
+                        width: 270,
+                        maxHeight: 240,
+                        overflowY: 'auto',
+                        padding: 10,
+                        zIndex: 120,
+                        boxShadow: '0 14px 36px rgba(0,0,0,0.22)',
+                        border: '1px solid var(--border-strong)',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 6,
+                      }}
+                    >
+                      <div style={{ fontSize: 12, fontWeight: 800, borderBottom: '1px solid var(--border)', paddingBottom: 4 }}>
+                        {day.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} · {dayTasks.length} tasks
+                      </div>
+                      {dayTasks.map((t) => (
+                        <div
+                          key={t.subTaskId}
+                          onClick={() => setDrawerSubTaskId(t.subTaskId)}
+                          style={{
+                            padding: '6px 8px',
+                            borderRadius: 8,
+                            background: 'var(--bg-disabled)',
+                            borderLeft: `3px solid ${t.completionPercentage === 100 ? '#71BD43' : '#18A5DD'}`,
+                            cursor: 'pointer',
+                            fontSize: 11.5,
+                          }}
+                        >
+                          <div style={{ fontWeight: 700 }}>{t.subTaskName}</div>
+                          <div style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>
+                            {new Date(t.startDate).toLocaleDateString()} → {new Date(t.endDate).toLocaleDateString()} · {t.completionPercentage}%
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               );
             })}
