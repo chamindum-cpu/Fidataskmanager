@@ -15,6 +15,7 @@ import ProfilePage from './features/profile/ProfilePage';
 import WorkloadPage from './features/workload/WorkloadPage';
 import DocsWikiPage from './features/docs/DocsWikiPage';
 import AutomationsPage from './features/automations/AutomationsPage';
+import AiAssistantPage from './features/ai-chat/AiAssistantPage';
 
 function ProtectedRoute({ children }) {
   const { isAuthenticated, authReady } = useAuth();
@@ -54,6 +55,7 @@ export default function App() {
           <Route path="my-tasks" element={<MyTasksPage />} />
           <Route path="workload" element={<AdminRoute><WorkloadPage /></AdminRoute>} />
           <Route path="docs" element={<DocsWikiPage />} />
+          <Route path="ai-assistant" element={<AiAssistantPage />} />
           <Route path="automations" element={<AdminRoute><AutomationsPage /></AdminRoute>} />
           <Route path="schedule" element={<SchedulePage />} />
           <Route path="todos" element={<TodosPage />} />

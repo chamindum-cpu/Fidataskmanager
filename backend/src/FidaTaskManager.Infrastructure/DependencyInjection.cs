@@ -35,6 +35,9 @@ public static class DependencyInjection
         services.AddOptions<GoogleCloudStorageOptions>()
             .Bind(configuration.GetSection(GoogleCloudStorageOptions.SectionName));
 
+        services.AddOptions<AiAssistantOptions>()
+            .Bind(configuration.GetSection(AiAssistantOptions.SectionName));
+
         // Scoped per-request tenant context & DB factories
         services.AddScoped<ITenantContext, TenantContext>();
         services.AddScoped<SqlConnectionFactory>();
@@ -72,6 +75,8 @@ public static class DependencyInjection
         services.AddScoped<ISubTaskExtrasRepository, SubTaskExtrasRepository>();
         services.AddScoped<ICustomizationRepository, CustomizationRepository>();
         services.AddScoped<IWorkspacePowerRepository, WorkspacePowerRepository>();
+        services.AddScoped<IAiChatRepository, AiChatRepository>();
+        services.AddSingleton<IAiCompletionProvider, AiCompletionProvider>();
 
         return services;
     }

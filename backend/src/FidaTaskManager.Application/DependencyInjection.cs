@@ -19,6 +19,7 @@ public static class DependencyInjection
         services.AddScoped<IAdminService, AdminService>();
         services.AddScoped<IPermissionService, PermissionService>();
         services.AddScoped<IAutomationEngine, AutomationEngine>();
+        services.AddScoped<IAiChatService, AiChatService>();
 
         return services;
     }

@@ -17,6 +17,7 @@ import {
   Star,
   Bookmark,
   X,
+  Sparkles,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { apiClient } from '../../api/axiosClient';
@@ -25,6 +26,7 @@ const mainNavItems = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/my-tasks', label: 'My Projects & Tasks', icon: CheckSquare },
   { to: '/docs', label: 'Docs & Wiki', icon: FileText },
+  { to: '/ai-assistant', label: 'AI Assistant', icon: Sparkles },
   { to: '/schedule', label: 'Task Schedule', icon: Calendar },
   { to: '/todos', label: 'To-Do Manager', icon: ListTodo },
   { to: '/profile', label: 'Profile', icon: UserCircle },

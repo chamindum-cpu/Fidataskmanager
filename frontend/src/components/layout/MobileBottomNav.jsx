@@ -8,7 +8,7 @@ const primaryTabs = [
   { to: '/todos', label: 'To-Dos', icon: ListTodo },
 ];
 
-const drawerRoutes = ['/docs', '/profile', '/workload', '/automations', '/templates', '/admin'];
+const drawerRoutes = ['/docs', '/ai-assistant', '/profile', '/workload', '/automations', '/templates', '/admin'];
 
 export default function MobileBottomNav({ onOpenMenu, mobileOpen }) {
   const { pathname } = useLocation();
