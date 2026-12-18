@@ -377,12 +377,6 @@ body.dark-mode .badge-progress { color: #38BDF8; }
   align-items: start;
 }
 
-.sf-table-wrap {
-  width: 100%;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-}
-
 @media (max-width: 1180px) {
   .kanban-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -410,6 +404,7 @@ body.dark-mode .badge-progress { color: #38BDF8; }
     border-radius: var(--radius-lg);
     max-height: 92vh;
   }
+  .sf-table { min-width: 620px; }
   .sf-table th,
   .sf-table td { padding: 9px 10px; font-size: 12px; }
 }

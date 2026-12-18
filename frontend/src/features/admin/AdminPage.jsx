@@ -321,14 +321,14 @@ export default function AdminPage() {
           </div>
 
           <div className="sf-table-wrap">
-            <table className="sf-table">
+            <table className="sf-table" style={{ minWidth: 860 }}>
               <thead>
                 <tr>
-                  <th>Project Master</th>
-                  <th>Tracking</th>
-                  <th style={{ color: '#E34422' }}>High Priority</th>
-                  <th style={{ color: '#B48A04' }}>Medium Priority</th>
-                  <th style={{ color: '#4E8F28' }}>Low Priority</th>
+                  <th style={{ minWidth: 165 }}>Project Master</th>
+                  <th style={{ minWidth: 100 }}>Tracking</th>
+                  <th style={{ color: '#E34422', minWidth: 200 }}>High Priority</th>
+                  <th style={{ color: '#B48A04', minWidth: 200 }}>Medium Priority</th>
+                  <th style={{ color: '#4E8F28', minWidth: 200 }}>Low Priority</th>
                 </tr>
               </thead>
               <tbody>
