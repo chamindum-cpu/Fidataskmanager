@@ -1,5 +1,12 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import { apiClient, getClientCode, setApiAuth } from '../api/axiosClient';
+import {
+  apiClient,
+  getClientCode,
+  getTokenExpiryMs,
+  isJwtExpired,
+  refreshAccessToken,
+  setApiAuth,
+} from '../api/axiosClient';
 import { captureClientCodeFromUrl } from '../utils/clientCode';
 import { useTheme } from './ThemeContext';
 
@@ -12,6 +19,10 @@ export function AuthProvider({ children }) {
     return raw ? JSON.parse(raw) : null;
   });
   const [accessToken, setAccessToken] = useState(() => sessionStorage.getItem('fida_token'));
+  const [authReady, setAuthReady] = useState(() => {
+    const tok = sessionStorage.getItem('fida_token');
+    return !tok || !isJwtExpired(tok, 20);
+  });
   const [permissions, setPermissions] = useState([]);
   const [clientCode, setClientCode] = useState(() => captureClientCodeFromUrl() || getClientCode());
   const [branding, setBranding] = useState({
@@ -20,6 +31,45 @@ export function AuthProvider({ children }) {
     customerLogo: '/logos/taskman-logo.svg',
     defaultTheme: 'light',
   });
+
+  // On initial page load, if stored token is already expired, silently refresh BEFORE mounting protected pages
+  useEffect(() => {
+    let active = true;
+    const tok = sessionStorage.getItem('fida_token');
+    if (tok && isJwtExpired(tok, 20)) {
+      refreshAccessToken()
+        .then((newToken) => {
+          if (active) {
+            setAccessToken(newToken);
+            setAuthReady(true);
+          }
+        })
+        .catch(() => {
+          if (active) {
+            setUser(null);
+            setAccessToken(null);
+            sessionStorage.removeItem('fida_user');
+            sessionStorage.removeItem('fida_token');
+            setAuthReady(true);
+          }
+        });
+    } else {
+      setAuthReady(true);
+    }
+    return () => { active = false; };
+  }, []);
+
+  // Proactive background refresh 60s before JWT expiry so long-open tabs never hit 401
+  useEffect(() => {
+    if (!accessToken || !authReady) return;
+    const expMs = getTokenExpiryMs(accessToken);
+    if (!expMs) return;
+    const delayMs = Math.max(5_000, expMs - Date.now() - 60_000);
+    const id = setTimeout(() => {
+      refreshAccessToken().catch(() => {});
+    }, delayMs);
+    return () => clearTimeout(id);
+  }, [accessToken, authReady]);
 
   const fetchMyPermissions = async () => {
     try {
@@ -31,13 +81,14 @@ export function AuthProvider({ children }) {
   };
 
   useEffect(() => {
-    if (accessToken) {
+    if (!authReady) return;
+    if (accessToken && !isJwtExpired(accessToken, 10)) {
       setApiAuth(accessToken, clientCode);
       fetchMyPermissions();
     } else {
       setPermissions([]);
     }
-  }, [accessToken, clientCode]);
+  }, [accessToken, clientCode, authReady]);
 
   useEffect(() => {
     const onExpired = () => {
@@ -88,6 +139,7 @@ export function AuthProvider({ children }) {
     setAccessToken(data.accessToken);
     setClientCode(data.clientCode);
     setUser(data.user);
+    setAuthReady(true);
     sessionStorage.setItem('fida_token', data.accessToken);
     sessionStorage.setItem('fida_user', JSON.stringify(data.user));
     if (data.user?.themePreference) {
@@ -122,6 +174,7 @@ export function AuthProvider({ children }) {
       value={{
         user,
         accessToken,
+        authReady,
         clientCode,
         branding,
         permissions,

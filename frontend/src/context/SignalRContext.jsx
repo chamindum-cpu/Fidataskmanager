@@ -2,18 +2,18 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import * as signalR from '@microsoft/signalr';
 import toast from 'react-hot-toast';
 import { useAuth } from './AuthContext';
-import { apiClient } from '../api/axiosClient';
+import { apiClient, isJwtExpired, refreshAccessToken } from '../api/axiosClient';
 
 const SignalRContext = createContext(null);
 
 export function SignalRProvider({ children }) {
-  const { isAuthenticated, accessToken, clientCode } = useAuth();
+  const { isAuthenticated, authReady, accessToken, clientCode } = useAuth();
   const [notifications, setNotifications] = useState([]);
   const tokenRef = useRef(accessToken);
   tokenRef.current = accessToken;
 
   const loadNotifications = async () => {
-    if (!isAuthenticated || !tokenRef.current) return;
+    if (!isAuthenticated || !authReady || !tokenRef.current) return;
     try {
       const { data } = await apiClient.get('/notifications');
       setNotifications(data || []);
@@ -23,7 +23,7 @@ export function SignalRProvider({ children }) {
   };
 
   useEffect(() => {
-    if (!isAuthenticated || !tokenRef.current || !clientCode) {
+    if (!isAuthenticated || !authReady || !tokenRef.current || !clientCode) {
       setNotifications([]);
       return;
     }
@@ -41,7 +41,18 @@ export function SignalRProvider({ children }) {
       const hubUrl = import.meta.env.VITE_HUB_URL || '/hubs/notifications';
       connection = new signalR.HubConnectionBuilder()
         .withUrl(`${hubUrl}?clientCode=${encodeURIComponent(clientCode)}`, {
-          accessTokenFactory: () => tokenRef.current || '',
+          accessTokenFactory: async () => {
+            if (tokenRef.current && isJwtExpired(tokenRef.current, 20)) {
+              try {
+                const fresh = await refreshAccessToken();
+                tokenRef.current = fresh;
+                return fresh;
+              } catch {
+                return '';
+              }
+            }
+            return tokenRef.current || '';
+          },
         })
         .withAutomaticReconnect()
         .configureLogging(signalR.LogLevel.None)
@@ -64,7 +75,7 @@ export function SignalRProvider({ children }) {
         connection.stop().catch(() => {});
       }
     };
-  }, [isAuthenticated, clientCode]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [isAuthenticated, authReady, clientCode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const markAsRead = async (id) => {
     await apiClient.patch(`/notifications/${id}/read`);
