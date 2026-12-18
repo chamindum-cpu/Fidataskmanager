@@ -355,6 +355,20 @@ export default function ProjectSubtasksPage() {
   };
 
   // File Upload Handler
+  const handleDownloadFile = async (file) => {
+    try {
+      const res = await apiClient.get(`/documents/${file.documentId}/download`, { responseType: 'blob' });
+      const url = URL.createObjectURL(res.data);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = file.originalName || `document-${file.documentId}`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      toast.error('Failed to download file.');
+    }
+  };
+
   const handleFileUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -1105,14 +1119,13 @@ export default function ProjectSubtasksPage() {
                       <td>{Math.round((f.sizeBytes || 0) / 1024)} KB</td>
                       <td>{new Date(f.createdAt || Date.now()).toLocaleDateString()}</td>
                       <td>
-                        <a
-                          href={`/api/v1/documents/${f.documentId}/download`}
-                          target="_blank"
-                          rel="noreferrer"
+                        <button
+                          type="button"
+                          onClick={() => handleDownloadFile(f)}
                           className="sf-btn sf-btn-secondary sf-btn-sm"
                         >
                           <Download size={13} /> Download
-                        </a>
+                        </button>
                       </td>
                     </tr>
                   ))}
