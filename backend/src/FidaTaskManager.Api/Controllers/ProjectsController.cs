@@ -1,3 +1,4 @@
+using FidaTaskManager.Api.Security;
 using FidaTaskManager.Application.DTOs;
 using FidaTaskManager.Application.Services;
 using FluentValidation;
@@ -37,7 +38,7 @@ public sealed class ProjectsController : ApiControllerBase
         Ok(await _projects.GetByIdAsync(id, ct));
 
     [HttpPost]
-    [Authorize(Roles = "SuperAdmin,Admin,ProjectMaster")]
+    [RequirePermission("projects.create")]
     public async Task<IActionResult> Create(
         [FromBody] CreateProjectRequest request,
         [FromServices] IValidator<CreateProjectRequest> validator,
@@ -49,7 +50,7 @@ public sealed class ProjectsController : ApiControllerBase
     }
 
     [HttpPut("{id:int}")]
-    [Authorize(Roles = "SuperAdmin,Admin,ProjectMaster")]
+    [RequirePermission("projects.edit")]
     public async Task<IActionResult> Update(int id, [FromBody] UpdateProjectRequest request, CancellationToken ct)
     {
         await _projects.UpdateAsync(id, request, CurrentUserId, CurrentUserRole, ct);
@@ -57,7 +58,7 @@ public sealed class ProjectsController : ApiControllerBase
     }
 
     [HttpPatch("{id:int}/company-signoff")]
-    [Authorize(Roles = "SuperAdmin,Admin,ProjectMaster,ClientViewer")]
+    [RequirePermission("projects.signoff")]
     public async Task<IActionResult> UpdateSignOff(int id, [FromBody] CompanySignOffRequest request, CancellationToken ct)
     {
         await _projects.UpdateCompanySignOffAsync(id, request, CurrentUserId, ct);
@@ -65,7 +66,7 @@ public sealed class ProjectsController : ApiControllerBase
     }
 
     [HttpDelete("{id:int}")]
-    [Authorize(Roles = "SuperAdmin,Admin,ProjectMaster")]
+    [RequirePermission("projects.delete")]
     public async Task<IActionResult> Delete(int id, CancellationToken ct)
     {
         await _projects.DeleteAsync(id, CurrentUserId, CurrentUserRole, ct);

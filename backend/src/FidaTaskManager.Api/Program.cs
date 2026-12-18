@@ -2,11 +2,13 @@ using System.Text;
 using System.Threading.RateLimiting;
 using FidaTaskManager.Api.Hubs;
 using FidaTaskManager.Api.Middleware;
+using FidaTaskManager.Api.Security;
 using FidaTaskManager.Application;
 using FidaTaskManager.Domain.Interfaces;
 using FidaTaskManager.Infrastructure;
 using FidaTaskManager.Infrastructure.Configuration;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
@@ -70,6 +72,8 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     });
 
 builder.Services.AddAuthorization();
+builder.Services.AddSingleton<IAuthorizationPolicyProvider, PermissionPolicyProvider>();
+builder.Services.AddScoped<IAuthorizationHandler, PermissionAuthorizationHandler>();
 
 // 4. Built-in Rate Limiting (Auth Brute-Force Protection + Global API Throttle)
 builder.Services.AddRateLimiter(options =>

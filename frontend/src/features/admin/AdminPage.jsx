@@ -9,6 +9,7 @@ import {
   Building2,
   FileText,
   Database,
+  KeyRound,
   Plus,
   Mail,
   Upload,
@@ -19,6 +20,7 @@ import {
 import toast from 'react-hot-toast';
 import { apiClient } from '../../api/axiosClient';
 import { useAuth } from '../../context/AuthContext';
+import UserRightsTab from './UserRightsTab';
 
 export default function AdminPage() {
   const { user, isAdmin } = useAuth();
@@ -234,6 +236,7 @@ export default function AdminPage() {
     { id: 'documents', label: 'Documents', icon: FileText, visible: true },
     { id: 'holidays', label: 'Holidays', icon: Calendar, visible: true },
     { id: 'users', label: 'Users', icon: Users, visible: isAdmin },
+    { id: 'rights', label: 'User Rights', icon: KeyRound, visible: isAdmin },
     { id: 'tenants', label: 'Client DBs', icon: Database, visible: isSuperAdmin },
     { id: 'audit', label: 'Audit Logs', icon: FileSearch, visible: isAdmin },
   ].filter((t) => t.visible);
@@ -432,7 +435,10 @@ export default function AdminPage() {
         </div>
       )}
 
-      {/* TAB 6: MULTI-TENANT CLIENT DBs (SuperAdmin) */}
+      {/* TAB 6: USER RIGHTS (RBAC Matrix & User Overrides) */}
+      {section === 'rights' && isAdmin && <UserRightsTab />}
+
+      {/* TAB 7: MULTI-TENANT CLIENT DBs (SuperAdmin) */}
       {section === 'tenants' && isSuperAdmin && (
         <div className="page-stack">
           <div style={{ display: 'flex', justifyContent: 'flex-end' }}>

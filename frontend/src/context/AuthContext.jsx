@@ -12,6 +12,7 @@ export function AuthProvider({ children }) {
     return raw ? JSON.parse(raw) : null;
   });
   const [accessToken, setAccessToken] = useState(() => sessionStorage.getItem('fida_token'));
+  const [permissions, setPermissions] = useState([]);
   const [clientCode, setClientCode] = useState(() => captureClientCodeFromUrl() || getClientCode());
   const [branding, setBranding] = useState({
     clientCode: getClientCode(),
@@ -20,9 +21,21 @@ export function AuthProvider({ children }) {
     defaultTheme: 'light',
   });
 
+  const fetchMyPermissions = async () => {
+    try {
+      const { data } = await apiClient.get('/rights/me');
+      setPermissions(Array.isArray(data) ? data : []);
+    } catch {
+      setPermissions([]);
+    }
+  };
+
   useEffect(() => {
     if (accessToken) {
       setApiAuth(accessToken, clientCode);
+      fetchMyPermissions();
+    } else {
+      setPermissions([]);
     }
   }, [accessToken, clientCode]);
 
@@ -98,6 +111,11 @@ export function AuthProvider({ children }) {
   };
 
   const isAdmin = user?.roleName === 'SuperAdmin' || user?.roleName === 'Admin';
+  const hasPermission = (code) => {
+    if (!code) return true;
+    if (user?.roleName === 'SuperAdmin') return true;
+    return permissions.includes(code);
+  };
 
   return (
     <AuthContext.Provider
@@ -106,6 +124,9 @@ export function AuthProvider({ children }) {
         accessToken,
         clientCode,
         branding,
+        permissions,
+        hasPermission,
+        refreshPermissions: fetchMyPermissions,
         isAuthenticated: Boolean(user && accessToken),
         isAdmin,
         login,

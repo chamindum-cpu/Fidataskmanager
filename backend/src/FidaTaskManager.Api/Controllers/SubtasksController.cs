@@ -1,3 +1,4 @@
+using FidaTaskManager.Api.Security;
 using FidaTaskManager.Application.DTOs;
 using FidaTaskManager.Application.Services;
 using FidaTaskManager.Domain.Interfaces;
@@ -41,7 +42,7 @@ public sealed class SubtasksController : ApiControllerBase
         Ok(await _subTaskRepo.GetAssigneesAsync(id, ct));
 
     [HttpPost]
-    [Authorize(Roles = "SuperAdmin,Admin,ProjectMaster,Staff")]
+    [RequirePermission("subtasks.create")]
     public async Task<IActionResult> Create(
         [FromBody] CreateSubTaskRequest request,
         [FromServices] IValidator<CreateSubTaskRequest> validator,
@@ -53,7 +54,7 @@ public sealed class SubtasksController : ApiControllerBase
     }
 
     [HttpPut("{id:int}")]
-    [Authorize(Roles = "SuperAdmin,Admin,ProjectMaster,Staff")]
+    [RequirePermission("subtasks.edit")]
     public async Task<IActionResult> Update(int id, [FromBody] UpdateSubTaskRequest request, CancellationToken ct)
     {
         await _subTasks.UpdateAsync(id, request, ct);
@@ -61,7 +62,7 @@ public sealed class SubtasksController : ApiControllerBase
     }
 
     [HttpPatch("{id:int}/progress")]
-    [Authorize(Roles = "SuperAdmin,Admin,ProjectMaster,Staff")]
+    [RequirePermission("subtasks.progress")]
     public async Task<IActionResult> UpdateProgress(int id, [FromBody] UpdateProgressRequest request, CancellationToken ct)
     {
         await _subTasks.UpdateProgressAsync(id, request.CompletionPercentage, ct);
@@ -69,7 +70,7 @@ public sealed class SubtasksController : ApiControllerBase
     }
 
     [HttpPatch("{id:int}/schedule")]
-    [Authorize(Roles = "SuperAdmin,Admin,ProjectMaster,Staff")]
+    [RequirePermission("gantt.edit_schedule")]
     public async Task<IActionResult> UpdateSchedule(int id, [FromBody] UpdateSubTaskScheduleRequest request, CancellationToken ct)
     {
         await _subTasks.UpdateScheduleAsync(id, request, ct);
@@ -77,7 +78,7 @@ public sealed class SubtasksController : ApiControllerBase
     }
 
     [HttpPut("{id:int}/assignees")]
-    [Authorize(Roles = "SuperAdmin,Admin,ProjectMaster")]
+    [RequirePermission("subtasks.assign")]
     public async Task<IActionResult> ReplaceAssignees(int id, [FromBody] ReplaceIdsRequest request, CancellationToken ct)
     {
         await _subTasks.ReplaceAssigneesAsync(id, request.Ids, CurrentUserId, ct);
@@ -85,7 +86,7 @@ public sealed class SubtasksController : ApiControllerBase
     }
 
     [HttpPut("{id:int}/dependencies")]
-    [Authorize(Roles = "SuperAdmin,Admin,ProjectMaster,Staff")]
+    [RequirePermission("gantt.dependencies")]
     public async Task<IActionResult> ReplaceDependencies(int id, [FromBody] ReplaceIdsRequest request, CancellationToken ct)
     {
         await _subTasks.ReplaceDependenciesAsync(id, request.Ids, ct);
@@ -101,7 +102,7 @@ public sealed class SubtasksController : ApiControllerBase
     }
 
     [HttpDelete("{id:int}")]
-    [Authorize(Roles = "SuperAdmin,Admin,ProjectMaster")]
+    [RequirePermission("subtasks.delete")]
     public async Task<IActionResult> Delete(int id, CancellationToken ct)
     {
         await _subTasks.DeleteAsync(id, ct);

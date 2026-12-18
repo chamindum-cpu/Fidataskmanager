@@ -17,6 +17,7 @@ public static class DependencyInjection
         services.AddScoped<IGanttService, GanttService>();
         services.AddScoped<IWorkLogService, WorkLogService>();
         services.AddScoped<IAdminService, AdminService>();
+        services.AddScoped<IPermissionService, PermissionService>();
 
         return services;
     }
