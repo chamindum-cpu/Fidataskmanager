@@ -293,15 +293,21 @@ export default function DashboardPage() {
           </p>
         </div>
         <div className="page-header-actions">
-          <button className="sf-btn sf-btn-secondary" onClick={() => navigate('/templates')}>
-            <Layers size={15} /> Template Library
-          </button>
-          <button className="sf-btn sf-btn-secondary" onClick={() => navigate('/admin')}>
-            <ShieldCheck size={15} /> Admin Panel
-          </button>
-          <button className="sf-btn sf-btn-primary" onClick={() => setShowCreate(true)}>
-            <Plus size={16} /> New Project
-          </button>
+          {isAdmin && (
+            <>
+              <button className="sf-btn sf-btn-secondary" onClick={() => navigate('/templates')}>
+                <Layers size={15} /> Template Library
+              </button>
+              <button className="sf-btn sf-btn-secondary" onClick={() => navigate('/admin')}>
+                <ShieldCheck size={15} /> Admin Panel
+              </button>
+            </>
+          )}
+          {(isAdmin || hasPermission('projects.create')) && (
+            <button className="sf-btn sf-btn-primary" onClick={() => setShowCreate(true)}>
+              <Plus size={16} /> New Project
+            </button>
+          )}
         </div>
       </div>
 

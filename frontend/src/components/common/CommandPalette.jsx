@@ -17,9 +17,11 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import { apiClient } from '../../api/axiosClient';
+import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 
 export default function CommandPalette() {
+  const { isAdmin } = useAuth();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [activeIdx, setActiveIdx] = useState(0);
@@ -83,13 +85,17 @@ export default function CommandPalette() {
     const navActions = [
       { id: 'nav-dash', group: 'Quick Navigation', title: 'Go to Dashboard', sub: 'Projects Kanban, List & KPIs', icon: LayoutDashboard, color: '#71BD43', run: () => navigate('/dashboard') },
       { id: 'nav-my', group: 'Quick Navigation', title: 'My Assigned Subtasks', sub: 'Personal task queue & timers', icon: CheckSquare, color: '#18A5DD', run: () => navigate('/my-tasks') },
-      { id: 'nav-workload', group: 'Quick Navigation', title: 'Team Workload & Capacity', sub: 'ClickUp resource utilization & hours', icon: Users, color: '#F5C518', run: () => navigate('/workload') },
       { id: 'nav-docs', group: 'Quick Navigation', title: 'Docs & Knowledge Wiki', sub: 'Collaborative project & SOP pages', icon: FileText, color: '#18A5DD', run: () => navigate('/docs') },
-      { id: 'nav-auto', group: 'Quick Navigation', title: 'Workflow Automations & Custom Fields', sub: 'No-code When X → Do Y rules', icon: Zap, color: '#E34422', run: () => navigate('/automations') },
       { id: 'nav-sched', group: 'Quick Navigation', title: 'Task Schedule Calendar', sub: 'Calendar view of deadlines', icon: Calendar, color: '#71BD43', run: () => navigate('/schedule') },
       { id: 'nav-todos', group: 'Quick Navigation', title: 'Personal To-Do Manager', sub: 'Quick daily checklist', icon: ListTodo, color: '#18A5DD', run: () => navigate('/todos') },
-      { id: 'nav-tpl', group: 'Quick Navigation', title: 'Project Template Library', sub: 'Reusable workflow blueprints', icon: Layers, color: '#F5C518', run: () => navigate('/templates') },
-      { id: 'nav-admin', group: 'Quick Navigation', title: 'Admin & User Rights Matrix', sub: 'Users, RBAC permissions, clients & audit', icon: ShieldCheck, color: '#1A1A1A', run: () => navigate('/admin') },
+      ...(isAdmin
+        ? [
+            { id: 'nav-workload', group: 'Admin Navigation', title: 'Team Workload & Capacity', sub: 'ClickUp resource utilization & hours', icon: Users, color: '#F5C518', run: () => navigate('/workload') },
+            { id: 'nav-auto', group: 'Admin Navigation', title: 'Workflow Automations & Custom Fields', sub: 'No-code When X → Do Y rules', icon: Zap, color: '#E34422', run: () => navigate('/automations') },
+            { id: 'nav-tpl', group: 'Admin Navigation', title: 'Project Template Library', sub: 'Reusable workflow blueprints', icon: Layers, color: '#F5C518', run: () => navigate('/templates') },
+            { id: 'nav-admin', group: 'Admin Navigation', title: 'Admin & User Rights Matrix', sub: 'Users, RBAC permissions, clients & audit', icon: ShieldCheck, color: '#1A1A1A', run: () => navigate('/admin') },
+          ]
+        : []),
       { id: 'act-theme', group: 'Quick Actions', title: 'Toggle Light / Dark Theme', sub: 'Switch workspace appearance', icon: SunMoon, color: '#71BD43', run: () => toggleTheme() },
     ];
 
@@ -129,7 +135,7 @@ export default function CommandPalette() {
     return combined
       .filter((item) => item.title.toLowerCase().includes(q) || item.sub.toLowerCase().includes(q))
       .slice(0, 25);
-  }, [query, projects, myTasks, docs, navigate, toggleTheme]);
+  }, [query, projects, myTasks, docs, navigate, toggleTheme, isAdmin]);
 
   useEffect(() => {
     setActiveIdx(0);

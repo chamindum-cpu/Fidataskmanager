@@ -28,6 +28,11 @@ function ProtectedRoute({ children }) {
   return isAuthenticated ? children : <Navigate to="/login" replace />;
 }
 
+function AdminRoute({ children }) {
+  const { isAdmin } = useAuth();
+  return isAdmin ? children : <Navigate to="/dashboard" replace />;
+}
+
 export default function App() {
   return (
     <BrowserRouter>
@@ -47,15 +52,15 @@ export default function App() {
           <Route path="projects/:projectId/gantt" element={<GanttPage />} />
           <Route path="subtasks/:subTaskId" element={<SubtaskDetailPage />} />
           <Route path="my-tasks" element={<MyTasksPage />} />
-          <Route path="workload" element={<WorkloadPage />} />
+          <Route path="workload" element={<AdminRoute><WorkloadPage /></AdminRoute>} />
           <Route path="docs" element={<DocsWikiPage />} />
-          <Route path="automations" element={<AutomationsPage />} />
+          <Route path="automations" element={<AdminRoute><AutomationsPage /></AdminRoute>} />
           <Route path="schedule" element={<SchedulePage />} />
           <Route path="todos" element={<TodosPage />} />
-          <Route path="templates" element={<TemplatesPage />} />
-          <Route path="clients" element={<Navigate to="/admin?tab=clients" replace />} />
-          <Route path="documents" element={<Navigate to="/admin?tab=documents" replace />} />
-          <Route path="admin" element={<AdminPage />} />
+          <Route path="templates" element={<AdminRoute><TemplatesPage /></AdminRoute>} />
+          <Route path="clients" element={<AdminRoute><Navigate to="/admin?tab=clients" replace /></AdminRoute>} />
+          <Route path="documents" element={<AdminRoute><Navigate to="/admin?tab=documents" replace /></AdminRoute>} />
+          <Route path="admin" element={<AdminRoute><AdminPage /></AdminRoute>} />
           <Route path="profile" element={<ProfilePage />} />
         </Route>
         <Route path="*" element={<Navigate to="/dashboard" replace />} />

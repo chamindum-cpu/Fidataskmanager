@@ -41,7 +41,7 @@ const highlightMentions = (html) =>
   );
 
 export default function SubtaskDrawer({ subTaskId, projectId, customStatuses = [], users = [], onClose, onUpdated }) {
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
   const navigate = useNavigate();
   const qc = useQueryClient();
 
@@ -665,14 +665,16 @@ export default function SubtaskDrawer({ subTaskId, projectId, customStatuses = [
               <div className="sf-card" style={{ padding: 14 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
                   <strong style={{ fontSize: 13 }}>Custom Fields</strong>
-                  <button
-                    type="button"
-                    className="sf-btn sf-btn-ghost sf-btn-sm"
-                    style={{ fontSize: 11.5 }}
-                    onClick={() => navigate('/automations')}
-                  >
-                    + Manage Fields
-                  </button>
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      className="sf-btn sf-btn-ghost sf-btn-sm"
+                      style={{ fontSize: 11.5 }}
+                      onClick={() => navigate('/automations')}
+                    >
+                      + Manage Fields
+                    </button>
+                  )}
                 </div>
 
                 {customFields.length === 0 ? (

@@ -52,6 +52,7 @@ public sealed class CustomizationsController : ApiControllerBase
         Ok(await _customizations.GetCustomFieldDefinitionsAsync(entityType, ct));
 
     [HttpPost("fields")]
+    [Authorize(Roles = "SuperAdmin,Admin")]
     public async Task<IActionResult> CreateFieldDefinition([FromBody] CreateCustomFieldRequest request, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(request.FieldName))
@@ -69,6 +70,7 @@ public sealed class CustomizationsController : ApiControllerBase
     }
 
     [HttpDelete("fields/{id:int}")]
+    [Authorize(Roles = "SuperAdmin,Admin")]
     public async Task<IActionResult> DeleteFieldDefinition(int id, CancellationToken ct)
     {
         await _customizations.DeleteCustomFieldDefinitionAsync(id, ct);

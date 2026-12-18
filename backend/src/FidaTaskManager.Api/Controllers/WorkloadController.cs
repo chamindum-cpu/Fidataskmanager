@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace FidaTaskManager.Api.Controllers;
 
-[Authorize]
+[Authorize(Roles = "SuperAdmin,Admin")]
 [Route("api/v1/workload")]
 public sealed class WorkloadController : ApiControllerBase
 {

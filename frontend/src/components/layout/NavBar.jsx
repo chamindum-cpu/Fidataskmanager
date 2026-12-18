@@ -24,7 +24,6 @@ export default function NavBar({ onOpenMobile }) {
             className="sf-icon-btn sf-mobile-menu-btn"
             onClick={onOpenMobile}
             title="Toggle Menu"
-            style={{ display: 'none' }}
           >
             <Menu size={18} />
           </button>

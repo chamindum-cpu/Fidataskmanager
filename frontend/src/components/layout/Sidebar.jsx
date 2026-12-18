@@ -21,21 +21,24 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { apiClient } from '../../api/axiosClient';
 
-const navItems = [
+const mainNavItems = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/my-tasks', label: 'My Projects & Tasks', icon: CheckSquare },
-  { to: '/workload', label: 'Team Workload', icon: Users },
   { to: '/docs', label: 'Docs & Wiki', icon: FileText },
-  { to: '/automations', label: 'Automations & Fields', icon: Zap },
   { to: '/schedule', label: 'Task Schedule', icon: Calendar },
   { to: '/todos', label: 'To-Do Manager', icon: ListTodo },
-  { to: '/templates', label: 'Template Library', icon: Layers },
-  { to: '/admin', label: 'Admin Panel', icon: ShieldCheck },
   { to: '/profile', label: 'Profile', icon: UserCircle },
 ];
 
+const adminNavItems = [
+  { to: '/workload', label: 'Team Workload', icon: Users },
+  { to: '/automations', label: 'Automations & Fields', icon: Zap },
+  { to: '/templates', label: 'Template Library', icon: Layers },
+  { to: '/admin', label: 'Admin Panel', icon: ShieldCheck },
+];
+
 export default function Sidebar({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) {
-  const { branding, clientCode, logout } = useAuth();
+  const { branding, clientCode, isAdmin, logout } = useAuth();
   const navigate = useNavigate();
   const qc = useQueryClient();
 
@@ -104,7 +107,7 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen, setMobile
       </div>
 
       <nav className="sf-nav-list" style={{ overflowY: 'auto', flex: 1 }}>
-        {navItems.map(({ to, label, icon: Icon }) => (
+        {mainNavItems.map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
             to={to}
@@ -116,6 +119,40 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen, setMobile
             {!collapsed && <span>{label}</span>}
           </NavLink>
         ))}
+
+        {/* Admin-Only Management Section */}
+        {isAdmin && (
+          <div style={{ marginTop: 12, paddingTop: 10, borderTop: '1px solid var(--border)' }}>
+            {!collapsed && (
+              <div
+                style={{
+                  fontSize: 10.5,
+                  fontWeight: 700,
+                  letterSpacing: '0.07em',
+                  textTransform: 'uppercase',
+                  color: 'var(--text-muted)',
+                  padding: '0 12px 6px',
+                }}
+              >
+                Administration
+              </div>
+            )}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+              {adminNavItems.map(({ to, label, icon: Icon }) => (
+                <NavLink
+                  key={to}
+                  to={to}
+                  onClick={() => setMobileOpen(false)}
+                  className={({ isActive }) => `sf-nav-item ${isActive ? 'active' : ''}`}
+                  title={collapsed ? label : undefined}
+                >
+                  <Icon size={18} style={{ flexShrink: 0 }} />
+                  {!collapsed && <span>{label}</span>}
+                </NavLink>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* ClickUp Pinned Favorites & Saved Filter Views */}
         {!collapsed && favorites.length > 0 && (
