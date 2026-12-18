@@ -113,7 +113,7 @@ export default function DocsWikiPage() {
         </button>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '300px 1fr', gap: 16, alignItems: 'start' }}>
+      <div className="sidebar-split-grid">
         {/* Left Sidebar: Document Tree */}
         <div className="sf-card" style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
           <select className="sf-select" value={filterTaskId} onChange={(e) => setFilterTaskId(e.target.value)}>
@@ -246,9 +246,9 @@ export default function DocsWikiPage() {
           </div>
 
           <div
+            className={previewMode === 'split' ? 'form-grid-2' : ''}
             style={{
               display: 'grid',
-              gridTemplateColumns: previewMode === 'split' ? '1fr 1fr' : '1fr',
               gap: 14,
               minHeight: 380,
             }}

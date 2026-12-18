@@ -370,12 +370,26 @@ body.dark-mode .badge-progress { color: #38BDF8; }
   align-items: start;
 }
 
+.sidebar-split-grid {
+  display: grid;
+  grid-template-columns: minmax(240px, 290px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.sf-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
 @media (max-width: 1180px) {
   .kanban-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 900px) {
   .split-2-col { grid-template-columns: 1fr; }
+  .sidebar-split-grid { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 768px) {
@@ -390,7 +404,7 @@ body.dark-mode .badge-progress { color: #38BDF8; }
   .kpi-card { padding: 14px; }
   .kpi-value { font-size: 22px; }
   .sf-modal-overlay,
-  .sf-modal-backdrop { padding: 10px; align-items: flex-end; }
+  .sf-modal-backdrop { padding: 12px; align-items: center; }
   .sf-modal {
     padding: 16px;
     border-radius: var(--radius-lg);

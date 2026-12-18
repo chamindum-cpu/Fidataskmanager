@@ -110,7 +110,7 @@ export default function UserRightsTab() {
       </div>
 
       {mode === 'roles' ? (
-        <div className="split-2-col" style={{ gridTemplateColumns: 'minmax(220px, 280px) 1fr' }}>
+        <div className="sidebar-split-grid">
           {/* Role selector */}
           <div className="sf-card" style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
             <div className="sf-label" style={{ padding: '0 4px' }}>System Roles</div>

@@ -1094,7 +1094,7 @@ export default function ProjectSubtasksPage() {
 
       {/* VIEW 5: EMBEDDED COLLABORATIVE PROJECT DOCS */}
       {activeView === 'docs' && (
-        <div style={{ display: 'grid', gridTemplateColumns: '260px 1fr', gap: 16, alignItems: 'start' }}>
+        <div className="sidebar-split-grid">
           <div className="sf-card" style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
             <button
               type="button"

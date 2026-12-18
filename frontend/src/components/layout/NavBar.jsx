@@ -18,7 +18,7 @@ export default function NavBar({ onOpenMobile }) {
 
   return (
     <header className="sf-navbar">
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: '1 1 auto', overflow: 'hidden' }}>
         {onOpenMobile && (
           <button
             type="button"
@@ -29,8 +29,8 @@ export default function NavBar({ onOpenMobile }) {
             <Menu size={18} />
           </button>
         )}
-        <div style={{ minWidth: 0 }}>
-          <div style={{ fontFamily: 'Poppins, sans-serif', fontWeight: 700, fontSize: 15, whiteSpace: 'nowrap' }}>
+        <div style={{ minWidth: 0, overflow: 'hidden' }}>
+          <div className="sf-navbar-title" style={{ fontFamily: 'Poppins, sans-serif', fontWeight: 700, fontSize: 15, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
             TASK MANAGER
           </div>
           <div className="sf-navbar-sub" style={{ fontSize: 11.5, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
