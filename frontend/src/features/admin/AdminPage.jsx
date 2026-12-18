@@ -215,6 +215,19 @@ export default function AdminPage() {
     }
   };
 
+  const handleToggleUserStatus = async (u) => {
+    const nextActive = u.isActive === false;
+    const actionLabel = nextActive ? 'activate' : 'deactivate';
+    if (!window.confirm(`Are you sure you want to ${actionLabel} @${u.username}?`)) return;
+    try {
+      await apiClient.patch(`/admin/users/${u.userId}/status`, { isActive: nextActive });
+      toast.success(`User @${u.username} is now ${nextActive ? 'Active' : 'Inactive'}.`);
+      qc.invalidateQueries({ queryKey: ['admin-users'] });
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Could not update user status.');
+    }
+  };
+
   const tabs = [
     { id: 'matrix', label: 'Task Matrix', icon: ShieldCheck, visible: true },
     { id: 'clients', label: 'Clients & Contacts', icon: Building2, visible: true },
@@ -479,33 +492,53 @@ export default function AdminPage() {
                   <th>Username</th>
                   <th>Email</th>
                   <th>Role</th>
-                  <th style={{ width: 110 }}>Action</th>
+                  <th>Status</th>
+                  <th style={{ width: 210 }}>Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {users.map((u) => (
-                  <tr key={u.userId}>
-                    <td>#{u.userId}</td>
-                    <td style={{ fontWeight: 600 }}>{u.fullName}</td>
-                    <td>@{u.username}</td>
-                    <td>{u.email || '-'}</td>
-                    <td>
-                      <span className={`sf-badge ${u.roleName === 'SuperAdmin' ? 'badge-high' : u.roleName === 'Admin' ? 'badge-done' : 'badge-progress'}`}>
-                        {u.roleName}
-                      </span>
-                    </td>
-                    <td>
-                      <button
-                        className="sf-btn sf-btn-secondary sf-btn-sm"
-                        onClick={() => openEditUser(u)}
-                        disabled={u.roleName === 'SuperAdmin' && !isSuperAdmin}
-                        title={u.roleName === 'SuperAdmin' && !isSuperAdmin ? 'Only SuperAdmin can edit a SuperAdmin' : 'Edit User'}
-                      >
-                        <Edit3 size={13} /> Edit
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                {users.map((u) => {
+                  const active = u.isActive !== false;
+                  const locked = (u.roleName === 'SuperAdmin' && !isSuperAdmin) || u.userId === user?.userId;
+                  return (
+                    <tr key={u.userId} style={{ opacity: active ? 1 : 0.65 }}>
+                      <td>#{u.userId}</td>
+                      <td style={{ fontWeight: 600 }}>{u.fullName}</td>
+                      <td>@{u.username}</td>
+                      <td>{u.email || '-'}</td>
+                      <td>
+                        <span className={`sf-badge ${u.roleName === 'SuperAdmin' ? 'badge-high' : u.roleName === 'Admin' ? 'badge-done' : 'badge-progress'}`}>
+                          {u.roleName}
+                        </span>
+                      </td>
+                      <td>
+                        <span className={`sf-badge ${active ? 'badge-done' : 'badge-high'}`}>
+                          {active ? 'Active' : 'Inactive'}
+                        </span>
+                      </td>
+                      <td>
+                        <div style={{ display: 'flex', gap: 6 }}>
+                          <button
+                            className="sf-btn sf-btn-secondary sf-btn-sm"
+                            onClick={() => openEditUser(u)}
+                            disabled={u.roleName === 'SuperAdmin' && !isSuperAdmin}
+                            title={u.roleName === 'SuperAdmin' && !isSuperAdmin ? 'Only SuperAdmin can edit a SuperAdmin' : 'Edit User'}
+                          >
+                            <Edit3 size={13} /> Edit
+                          </button>
+                          <button
+                            className={`sf-btn sf-btn-sm ${active ? 'sf-btn-danger' : 'sf-btn-primary'}`}
+                            onClick={() => handleToggleUserStatus(u)}
+                            disabled={locked}
+                            title={u.userId === user?.userId ? 'Cannot deactivate yourself' : active ? 'Deactivate user' : 'Activate user'}
+                          >
+                            {active ? 'Deactivate' : 'Activate'}
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

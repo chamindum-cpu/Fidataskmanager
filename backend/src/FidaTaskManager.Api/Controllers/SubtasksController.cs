@@ -14,16 +14,21 @@ public sealed class SubtasksController : ApiControllerBase
 {
     private readonly ISubTaskService _subTasks;
     private readonly ISubTaskRepository _subTaskRepo;
+    private readonly IProjectService _projects;
 
-    public SubtasksController(ISubTaskService subTasks, ISubTaskRepository subTaskRepo)
+    public SubtasksController(ISubTaskService subTasks, ISubTaskRepository subTaskRepo, IProjectService projects)
     {
         _subTasks = subTasks;
         _subTaskRepo = subTaskRepo;
+        _projects = projects;
     }
 
     [HttpGet("by-project/{taskId:int}")]
-    public async Task<IActionResult> GetByProject(int taskId, CancellationToken ct) =>
-        Ok(await _subTasks.GetByTaskIdAsync(taskId, ct));
+    public async Task<IActionResult> GetByProject(int taskId, CancellationToken ct)
+    {
+        await _projects.EnsureCanAccessProjectAsync(taskId, CurrentUserId, CurrentUserRole, ct);
+        return Ok(await _subTasks.GetByTaskIdAsync(taskId, ct));
+    }
 
     [HttpGet("my")]
     public async Task<IActionResult> GetMySubTasks(CancellationToken ct) =>

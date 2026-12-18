@@ -12,20 +12,28 @@ public sealed class ProjectRepository : TenantRepositoryBase, IProjectRepository
 
     public ProjectRepository(ITenantConnectionFactory factory, IOptions<DatabaseOptions> options) : base(factory, options) { }
 
-    public async Task<(int TodoCount, int InProgressCount, int CompletedCount, int TotalProjects)> GetSummaryAsync(bool includeHidden, CancellationToken ct = default)
+    public async Task<(int TodoCount, int InProgressCount, int CompletedCount, int TotalProjects)> GetSummaryAsync(
+        bool includeHidden, int? viewerUserId = null, string? viewerRole = null, CancellationToken ct = default)
     {
-        var row = await QuerySingleOrDefaultSpAsync<SummaryRow>("dbo.usp_FidaTM_Project_GetSummary", new { IncludeHidden = includeHidden }, ct);
+        var row = await QuerySingleOrDefaultSpAsync<SummaryRow>(
+            "dbo.usp_FidaTM_Project_GetSummary",
+            new { IncludeHidden = includeHidden, ViewerUserId = viewerUserId, ViewerRole = viewerRole },
+            ct);
         return row is null ? (0, 0, 0, 0) : (row.TodoCount, row.InProgressCount, row.CompletedCount, row.TotalProjects);
     }
 
-    public Task<IReadOnlyList<ProjectTask>> GetAllAsync(int? clientId, string? search, int? statusId, int? taskMasterId, bool includeHidden, CancellationToken ct = default) =>
+    public Task<IReadOnlyList<ProjectTask>> GetAllAsync(
+        int? clientId, string? search, int? statusId, int? taskMasterId, bool includeHidden,
+        int? viewerUserId = null, string? viewerRole = null, CancellationToken ct = default) =>
         QuerySpAsync<ProjectTask>("dbo.usp_FidaTM_Project_GetAll", new
         {
             ClientId = clientId,
             Search = string.IsNullOrWhiteSpace(search) ? null : search.Trim(),
             StatusId = statusId,
             TaskMasterId = taskMasterId,
-            IncludeHidden = includeHidden
+            IncludeHidden = includeHidden,
+            ViewerUserId = viewerUserId,
+            ViewerRole = viewerRole
         }, ct);
 
     public Task<ProjectTask?> GetByIdAsync(int taskId, CancellationToken ct = default) =>
@@ -50,4 +58,27 @@ public sealed class ProjectRepository : TenantRepositoryBase, IProjectRepository
 
     public Task SoftDeleteAsync(int taskId, CancellationToken ct = default) =>
         ExecuteSpAsync("dbo.usp_FidaTM_Project_SoftDelete", new { TaskId = taskId }, ct);
+
+    public Task<IReadOnlyList<ProjectHierarchyMember>> GetHierarchyAsync(int taskId, CancellationToken ct = default) =>
+        QuerySpAsync<ProjectHierarchyMember>("pm.usp_ProjectHierarchy_GetByProject", new { TaskId = taskId }, ct);
+
+    public Task UpsertHierarchyAsync(int taskId, int userId, int hierarchyLevel, string roleTitle, bool canManageGantt, int assignedBy, CancellationToken ct = default) =>
+        ExecuteSpAsync("pm.usp_ProjectHierarchy_Upsert", new
+        {
+            TaskId = taskId,
+            UserId = userId,
+            HierarchyLevel = hierarchyLevel,
+            RoleTitle = roleTitle,
+            CanManageGantt = canManageGantt,
+            AssignedBy = assignedBy
+        }, ct);
+
+    public Task DeleteHierarchyAsync(int taskId, int userId, CancellationToken ct = default) =>
+        ExecuteSpAsync("pm.usp_ProjectHierarchy_Delete", new { TaskId = taskId, UserId = userId }, ct);
+
+    public async Task<ProjectAccessInfo> GetProjectAccessAsync(int taskId, int userId, string roleName, CancellationToken ct = default) =>
+        await QuerySingleOrDefaultSpAsync<ProjectAccessInfo>(
+            "pm.usp_Project_CanUserAccess",
+            new { TaskId = taskId, UserId = userId, RoleName = roleName },
+            ct) ?? new ProjectAccessInfo();
 }

@@ -22,7 +22,7 @@ public sealed class ProjectsController : ApiControllerBase
 
     [HttpGet("summary")]
     public async Task<IActionResult> GetSummary(CancellationToken ct) =>
-        Ok(await _projects.GetDashboardSummaryAsync(IsAdmin, ct));
+        Ok(await _projects.GetDashboardSummaryAsync(IsAdmin, CurrentUserId, CurrentUserRole, ct));
 
     [HttpGet]
     public async Task<IActionResult> GetAll(
@@ -31,11 +31,39 @@ public sealed class ProjectsController : ApiControllerBase
         [FromQuery] int? statusId,
         [FromQuery] int? taskMasterId,
         CancellationToken ct) =>
-        Ok(await _projects.GetProjectsAsync(clientId, search, statusId, taskMasterId, IsAdmin, ct));
+        Ok(await _projects.GetProjectsAsync(clientId, search, statusId, taskMasterId, IsAdmin, CurrentUserId, CurrentUserRole, ct));
 
     [HttpGet("{id:int}")]
-    public async Task<IActionResult> GetById(int id, CancellationToken ct) =>
-        Ok(await _projects.GetByIdAsync(id, ct));
+    public async Task<IActionResult> GetById(int id, CancellationToken ct)
+    {
+        await _projects.EnsureCanAccessProjectAsync(id, CurrentUserId, CurrentUserRole, ct);
+        return Ok(await _projects.GetByIdAsync(id, ct));
+    }
+
+    [HttpGet("{id:int}/access")]
+    public async Task<IActionResult> GetAccess(int id, CancellationToken ct) =>
+        Ok(await _projects.EnsureCanAccessProjectAsync(id, CurrentUserId, CurrentUserRole, ct));
+
+    [HttpGet("{id:int}/hierarchy")]
+    public async Task<IActionResult> GetHierarchy(int id, CancellationToken ct)
+    {
+        await _projects.EnsureCanAccessProjectAsync(id, CurrentUserId, CurrentUserRole, ct);
+        return Ok(await _projects.GetHierarchyAsync(id, ct));
+    }
+
+    [HttpPut("{id:int}/hierarchy")]
+    public async Task<IActionResult> UpsertHierarchy(int id, [FromBody] UpsertProjectHierarchyRequest request, CancellationToken ct)
+    {
+        await _projects.UpsertHierarchyAsync(id, request, CurrentUserId, CurrentUserRole, ct);
+        return NoContent();
+    }
+
+    [HttpDelete("{id:int}/hierarchy/{userId:int}")]
+    public async Task<IActionResult> DeleteHierarchy(int id, int userId, CancellationToken ct)
+    {
+        await _projects.DeleteHierarchyAsync(id, userId, CurrentUserId, CurrentUserRole, ct);
+        return NoContent();
+    }
 
     [HttpPost]
     [RequirePermission("projects.create")]
@@ -74,12 +102,16 @@ public sealed class ProjectsController : ApiControllerBase
     }
 
     [HttpGet("{id:int}/gantt")]
-    public async Task<IActionResult> GetGantt(int id, CancellationToken ct) =>
-        Ok(await _gantt.BuildGanttWithCriticalPathAsync(id, ct));
+    public async Task<IActionResult> GetGantt(int id, CancellationToken ct)
+    {
+        await _projects.EnsureCanAccessProjectAsync(id, CurrentUserId, CurrentUserRole, ct);
+        return Ok(await _gantt.BuildGanttWithCriticalPathAsync(id, ct));
+    }
 
     [HttpGet("{id:int}/export")]
     public async Task<IActionResult> ExportExcel(int id, CancellationToken ct)
     {
+        await _projects.EnsureCanAccessProjectAsync(id, CurrentUserId, CurrentUserRole, ct);
         var bytes = await _projects.ExportSubTasksExcelAsync(id, ct);
         return File(bytes, "text/csv; charset=utf-8", $"project-{id}-subtasks.csv");
     }

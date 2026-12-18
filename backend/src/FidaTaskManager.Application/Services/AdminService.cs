@@ -23,7 +23,7 @@ public sealed class AdminService : IAdminService
     public async Task<IReadOnlyList<TaskMatrixRowDto>> GetTaskMatrixAsync(
         DateTime? startDate, DateTime? endDate, int? taskMasterId, int? statusId, int? clientId, CancellationToken ct = default)
     {
-        var projects = await _projects.GetAllAsync(clientId, null, statusId, taskMasterId, includeHidden: true, ct);
+        var projects = await _projects.GetAllAsync(clientId, null, statusId, taskMasterId, includeHidden: true, ct: ct);
         var filtered = projects.Where(p => (!startDate.HasValue || p.StartDate >= startDate.Value) && (!endDate.HasValue || p.EndDate <= endDate.Value));
 
         return filtered
@@ -45,7 +45,7 @@ public sealed class AdminService : IAdminService
     public async Task<IReadOnlyList<UserSummaryDto>> GetUsersAsync(CancellationToken ct = default)
     {
         var all = await _users.GetAllAsync(ct);
-        return all.Select(u => new UserSummaryDto(u.UserId, u.Username, u.FullName, u.Email, u.RoleName, u.AvatarUrl, u.ThemePreference)).ToList();
+        return all.Select(u => new UserSummaryDto(u.UserId, u.Username, u.FullName, u.Email, u.RoleName, u.AvatarUrl, u.ThemePreference, u.IsActive)).ToList();
     }
 
     public async Task<int> CreateUserAsync(CreateUserRequest request, int currentAdminId, CancellationToken ct = default)
@@ -76,6 +76,22 @@ public sealed class AdminService : IAdminService
         existing.RoleName = string.IsNullOrWhiteSpace(request.RoleName) ? existing.RoleName : request.RoleName.Trim();
         await _users.UpdateAsync(existing, ct);
         await _audit.WriteAsync(new AuditLog { UserId = currentAdminId, Action = "UPDATE_USER", EntityType = "User", EntityId = userId.ToString() }, ct);
+    }
+
+    public async Task SetUserActiveAsync(int userId, bool isActive, int currentAdminId, CancellationToken ct = default)
+    {
+        _ = await _users.GetByIdAsync(userId, ct) ?? throw new NotFoundException("User", userId);
+        await _users.SetActiveAsync(userId, isActive, currentAdminId, ct);
+        if (!isActive)
+            await _users.RevokeAllUserTokensAsync(userId, ct);
+
+        await _audit.WriteAsync(new AuditLog
+        {
+            UserId = currentAdminId,
+            Action = isActive ? "ACTIVATE_USER" : "DEACTIVATE_USER",
+            EntityType = "User",
+            EntityId = userId.ToString()
+        }, ct);
     }
 
     public Task<IReadOnlyList<AuditLog>> GetAuditLogsAsync(int take = 100, CancellationToken ct = default) => _audit.GetRecentAsync(take, ct);

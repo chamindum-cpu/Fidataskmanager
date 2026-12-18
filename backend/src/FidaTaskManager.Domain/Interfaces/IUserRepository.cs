@@ -9,6 +9,7 @@ public interface IUserRepository
     Task<IReadOnlyList<User>> GetAllAsync(CancellationToken ct = default);
     Task<int> CreateAsync(User user, CancellationToken ct = default);
     Task UpdateAsync(User user, CancellationToken ct = default);
+    Task SetActiveAsync(int userId, bool isActive, int updatedBy, CancellationToken ct = default);
     Task UpdateLoginSecurityAsync(User user, CancellationToken ct = default);
     Task UpdatePasswordAsync(int userId, string passwordHash, CancellationToken ct = default);
     Task UpdateThemeAsync(int userId, string theme, CancellationToken ct = default);

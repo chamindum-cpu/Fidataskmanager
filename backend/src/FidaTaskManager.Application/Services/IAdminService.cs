@@ -9,5 +9,6 @@ public interface IAdminService
     Task<IReadOnlyList<UserSummaryDto>> GetUsersAsync(CancellationToken ct = default);
     Task<int> CreateUserAsync(CreateUserRequest request, int currentAdminId, CancellationToken ct = default);
     Task UpdateUserAsync(int userId, UpdateUserRequest request, int currentAdminId, CancellationToken ct = default);
+    Task SetUserActiveAsync(int userId, bool isActive, int currentAdminId, CancellationToken ct = default);
     Task<IReadOnlyList<AuditLog>> GetAuditLogsAsync(int take = 100, CancellationToken ct = default);
 }

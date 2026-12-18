@@ -61,6 +61,12 @@ public sealed class UserRepository : TenantRepositoryBase, IUserRepository
         _cache.Remove(UsersCacheKey);
     }
 
+    public async Task SetActiveAsync(int userId, bool isActive, int updatedBy, CancellationToken ct = default)
+    {
+        await ExecuteSpAsync("sec.usp_User_SetActive", new { UserId = userId, IsActive = isActive, UpdatedBy = updatedBy }, ct);
+        _cache.Remove(UsersCacheKey);
+    }
+
     public Task UpdateLoginSecurityAsync(User user, CancellationToken ct = default) =>
         ExecuteSpAsync("dbo.usp_FidaTM_User_UpdateLoginSecurity", new { user.UserId, user.FailedLoginAttempts, user.LockedUntil }, ct);
 

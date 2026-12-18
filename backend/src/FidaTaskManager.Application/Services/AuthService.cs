@@ -27,10 +27,16 @@ public sealed class AuthService : IAuthService
         var utcNow = DateTime.UtcNow;
         var user = await _users.GetByUsernameOrEmailAsync(request.Username, ct);
 
-        if (user is null || !user.IsActive)
+        if (user is null)
         {
             await _audit.WriteAsync(new AuditLog { Action = "LOGIN_FAILED", EntityType = "User", EntityId = request.Username, IpAddress = ipAddress, UserAgent = userAgent }, ct);
             throw new UnauthorizedDomainException("Invalid username or password.");
+        }
+
+        if (!user.IsActive)
+        {
+            await _audit.WriteAsync(new AuditLog { UserId = user.UserId, Action = "LOGIN_BLOCKED_INACTIVE", EntityType = "User", EntityId = user.UserId.ToString(), IpAddress = ipAddress, UserAgent = userAgent }, ct);
+            throw new UnauthorizedDomainException("Your account is inactive. Please contact an administrator.");
         }
 
         if (user.IsLockedOut(utcNow))

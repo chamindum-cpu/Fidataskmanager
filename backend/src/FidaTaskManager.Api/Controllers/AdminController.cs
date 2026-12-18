@@ -39,6 +39,14 @@ public sealed class AdminController : ApiControllerBase
         return NoContent();
     }
 
+    [HttpPatch("users/{id:int}/status")]
+    [Authorize(Roles = "SuperAdmin,Admin")]
+    public async Task<IActionResult> SetUserStatus(int id, [FromBody] SetUserStatusRequest request, CancellationToken ct)
+    {
+        await _admin.SetUserActiveAsync(id, request.IsActive, CurrentUserId, ct);
+        return NoContent();
+    }
+
     [HttpGet("audit-logs")]
     [Authorize(Roles = "SuperAdmin,Admin")]
     public async Task<IActionResult> GetAuditLogs([FromQuery] int take = 100, CancellationToken ct = default) =>
