@@ -12,8 +12,9 @@ AS
 BEGIN
     SET NOCOUNT ON;
     SELECT w.id AS WorkLogId, w.subTaskId AS SubTaskId, w.userId AS UserId,
-           u.UserRegName AS UserFullName, w.start AS StartTime, w.[end] AS EndTime,
-           CASE WHEN w.[end] IS NOT NULL THEN DATEDIFF(SECOND, w.start, w.[end]) ELSE NULL END AS DurationSeconds
+           u.UserRegName AS UserFullName, w.start AS StartTime,
+           CASE WHEN w.isStopped = 1 THEN w.[end] ELSE NULL END AS EndTime,
+           CASE WHEN w.isStopped = 1 AND w.[end] IS NOT NULL THEN DATEDIFF(SECOND, w.start, w.[end]) ELSE NULL END AS DurationSeconds
     FROM dbo.TimeLogs w WITH (NOLOCK)
     LEFT JOIN dbo.UserReg u WITH (NOLOCK) ON u.UserRegId = w.userId
     WHERE w.subTaskId = @SubTaskId
@@ -29,7 +30,8 @@ CREATE PROCEDURE dbo.usp_FidaTM_WorkLog_GetActiveTimer
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT TOP 1 id AS WorkLogId, subTaskId AS SubTaskId, userId AS UserId, start AS StartTime, [end] AS EndTime
+    SELECT TOP 1 id AS WorkLogId, subTaskId AS SubTaskId, userId AS UserId, start AS StartTime,
+           CASE WHEN isStopped = 1 THEN [end] ELSE NULL END AS EndTime
     FROM dbo.TimeLogs WITH (NOLOCK)
     WHERE subTaskId = @SubTaskId AND userId = @UserId AND ([end] IS NULL OR isStopped = 0)
     ORDER BY start DESC;
@@ -43,7 +45,8 @@ CREATE PROCEDURE dbo.usp_FidaTM_WorkLog_GetById
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT id AS WorkLogId, subTaskId AS SubTaskId, userId AS UserId, start AS StartTime, [end] AS EndTime
+    SELECT id AS WorkLogId, subTaskId AS SubTaskId, userId AS UserId, start AS StartTime,
+           CASE WHEN isStopped = 1 THEN [end] ELSE NULL END AS EndTime
     FROM dbo.TimeLogs WITH (NOLOCK)
     WHERE id = @WorkLogId;
 END;
@@ -61,7 +64,7 @@ BEGIN
     SET NOCOUNT ON;
     INSERT INTO dbo.TimeLogs (subTaskId, userId, start, [end], isStopped)
     OUTPUT INSERTED.id
-    VALUES (@SubTaskId, @UserId, @StartTime, @EndTime, 0);
+    VALUES (@SubTaskId, @UserId, @StartTime, COALESCE(@EndTime, @StartTime), 0);
 END;
 GO
 
@@ -75,7 +78,7 @@ AS
 BEGIN
     SET NOCOUNT ON;
     UPDATE dbo.TimeLogs
-    SET start = @StartTime, [end] = @EndTime, isStopped = CASE WHEN @EndTime IS NOT NULL THEN 1 ELSE 0 END
+    SET start = @StartTime, [end] = COALESCE(@EndTime, @StartTime), isStopped = CASE WHEN @EndTime IS NOT NULL THEN 1 ELSE 0 END
     WHERE id = @WorkLogId;
 END;
 GO
