@@ -24,8 +24,8 @@ public sealed class ProjectService : IProjectService
 
     public async Task<DashboardSummaryDto> GetDashboardSummaryAsync(bool isAdmin, CancellationToken ct = default)
     {
-        var list = await _projects.GetAllAsync(null, null, null, null, isAdmin, ct);
-        return new DashboardSummaryDto(list.Count(p => p.StatusId == 1), list.Count(p => p.StatusId == 2), list.Count(p => p.StatusId == 3), list.Count);
+        var s = await _projects.GetSummaryAsync(isAdmin, ct);
+        return new DashboardSummaryDto(s.TodoCount, s.InProgressCount, s.CompletedCount, s.TotalProjects);
     }
 
     public Task<IReadOnlyList<ProjectTask>> GetProjectsAsync(int? clientId, string? search, int? statusId, int? taskMasterId, bool isAdmin, CancellationToken ct = default) =>

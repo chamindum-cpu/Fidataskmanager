@@ -39,7 +39,9 @@ public sealed class SqlConnectionFactory : ICentralDbConnectionFactory, ITenantC
             Password = _options.Password,
             Encrypt = _options.Encrypt,
             TrustServerCertificate = _options.TrustServerCertificate,
+            MinPoolSize = 5,
             MaxPoolSize = _options.MaxPoolSize,
+            Pooling = true,
             ConnectTimeout = 30,
             MultipleActiveResultSets = false
         };

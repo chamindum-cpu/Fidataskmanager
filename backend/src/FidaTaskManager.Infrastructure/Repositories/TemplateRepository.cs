@@ -11,35 +11,17 @@ public sealed class TemplateRepository : TenantRepositoryBase, ITemplateReposito
     public TemplateRepository(ITenantConnectionFactory factory, IOptions<DatabaseOptions> options) : base(factory, options) { }
 
     public Task<IReadOnlyList<ProjectTemplate>> GetAllAsync(CancellationToken ct = default) =>
-        QueryAsync<ProjectTemplate>("""
-            SELECT TemplateId, TemplateName, COALESCE(Section, 'General') AS Section, COALESCE(TimeRange, '') AS TimeRange,
-                   Description, COALESCE(TemplateData, '[]') AS StructureJson, COALESCE(CreatedBy, 0) AS CreatedBy,
-                   COALESCE(CreatedAt, GETUTCDATE()) AS CreatedAt
-            FROM dbo.ProjectTemplates ORDER BY Section, TemplateName
-            """, null, ct);
+        QuerySpAsync<ProjectTemplate>("dbo.usp_FidaTM_Template_GetAll", null, ct);
 
     public Task<ProjectTemplate?> GetByIdAsync(int templateId, CancellationToken ct = default) =>
-        QuerySingleOrDefaultAsync<ProjectTemplate>("""
-            SELECT TemplateId, TemplateName, COALESCE(Section, 'General') AS Section, COALESCE(TimeRange, '') AS TimeRange,
-                   Description, COALESCE(TemplateData, '[]') AS StructureJson, COALESCE(CreatedBy, 0) AS CreatedBy,
-                   COALESCE(CreatedAt, GETUTCDATE()) AS CreatedAt
-            FROM dbo.ProjectTemplates WHERE TemplateId = @TemplateId
-            """, new { TemplateId = templateId }, ct);
+        QuerySingleOrDefaultSpAsync<ProjectTemplate>("dbo.usp_FidaTM_Template_GetById", new { TemplateId = templateId }, ct);
 
-    public Task<int> CreateAsync(ProjectTemplate template, CancellationToken ct = default) =>
-        ExecuteScalarAsync<int>("""
-            INSERT INTO dbo.ProjectTemplates (TemplateName, Section, TimeRange, Description, TemplateData, CreatedBy, CreatedAt)
-            OUTPUT INSERTED.TemplateId
-            VALUES (@TemplateName, @Section, @TimeRange, @Description, @StructureJson, @CreatedBy, GETUTCDATE())
-            """, template, ct);
+    public Task<int> CreateAsync(ProjectTemplate t, CancellationToken ct = default) =>
+        ExecuteScalarSpAsync<int>("dbo.usp_FidaTM_Template_Create", new { t.TemplateName, t.Section, t.TimeRange, t.Description, t.StructureJson, t.CreatedBy }, ct);
 
-    public Task UpdateAsync(ProjectTemplate template, CancellationToken ct = default) =>
-        ExecuteAsync("""
-            UPDATE dbo.ProjectTemplates
-            SET TemplateName = @TemplateName, Section = @Section, TimeRange = @TimeRange, Description = @Description, TemplateData = @StructureJson
-            WHERE TemplateId = @TemplateId
-            """, template, ct);
+    public Task UpdateAsync(ProjectTemplate t, CancellationToken ct = default) =>
+        ExecuteSpAsync("dbo.usp_FidaTM_Template_Update", new { t.TemplateId, t.TemplateName, t.Section, t.TimeRange, t.Description, t.StructureJson }, ct);
 
     public Task DeleteAsync(int templateId, CancellationToken ct = default) =>
-        ExecuteAsync("DELETE FROM dbo.ProjectTemplates WHERE TemplateId = @TemplateId", new { TemplateId = templateId }, ct);
+        ExecuteSpAsync("dbo.usp_FidaTM_Template_Delete", new { TemplateId = templateId }, ct);
 }

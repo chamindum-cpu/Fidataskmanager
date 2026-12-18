@@ -11,27 +11,14 @@ public sealed class MilestoneRepository : TenantRepositoryBase, IMilestoneReposi
     public MilestoneRepository(ITenantConnectionFactory factory, IOptions<DatabaseOptions> options) : base(factory, options) { }
 
     public Task<IReadOnlyList<Milestone>> GetByTaskIdAsync(int taskId, CancellationToken ct = default) =>
-        QueryAsync<Milestone>("""
-            SELECT MilestoneId, COALESCE(TaskManId, 0) AS TaskId, SubTaskId, MilestoneName AS Title,
-                   CAST(Description AS NVARCHAR(MAX)) AS Description, COALESCE(Date, GETUTCDATE()) AS DueDate,
-                   CASE WHEN COALESCE(Progress, 0) >= 100 THEN CAST(1 AS BIT) ELSE CAST(0 AS BIT) END AS IsCompleted,
-                   COALESCE(MilestoneUserId, 0) AS CreatedBy
-            FROM dbo.Milestone
-            WHERE TaskManId = @TaskId
-            ORDER BY Date ASC
-            """, new { TaskId = taskId }, ct);
+        QuerySpAsync<Milestone>("dbo.usp_FidaTM_Milestone_GetByTaskId", new { TaskId = taskId }, ct);
 
-    public Task<int> CreateAsync(Milestone milestone, CancellationToken ct = default) =>
-        ExecuteScalarAsync<int>("""
-            INSERT INTO dbo.Milestone (TaskManId, SubTaskId, MilestoneName, Description, Date, Progress, MilestoneUserId)
-            OUTPUT INSERTED.MilestoneId
-            VALUES (@TaskId, @SubTaskId, @Title, @Description, @DueDate, 0, @CreatedBy)
-            """, milestone, ct);
+    public Task<int> CreateAsync(Milestone m, CancellationToken ct = default) =>
+        ExecuteScalarSpAsync<int>("dbo.usp_FidaTM_Milestone_Create", new { m.TaskId, m.SubTaskId, m.Title, m.Description, m.DueDate, m.CreatedBy }, ct);
 
     public Task ToggleCompleteAsync(int milestoneId, bool isCompleted, CancellationToken ct = default) =>
-        ExecuteAsync("UPDATE dbo.Milestone SET Progress = @Progress WHERE MilestoneId = @MilestoneId",
-            new { MilestoneId = milestoneId, Progress = isCompleted ? 100 : 0 }, ct);
+        ExecuteSpAsync("dbo.usp_FidaTM_Milestone_Toggle", new { MilestoneId = milestoneId, IsCompleted = isCompleted }, ct);
 
     public Task DeleteAsync(int milestoneId, CancellationToken ct = default) =>
-        ExecuteAsync("DELETE FROM dbo.Milestone WHERE MilestoneId = @MilestoneId", new { MilestoneId = milestoneId }, ct);
+        ExecuteSpAsync("dbo.usp_FidaTM_Milestone_Delete", new { MilestoneId = milestoneId }, ct);
 }

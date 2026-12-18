@@ -11,21 +11,14 @@ public sealed class NotificationRepository : TenantRepositoryBase, INotification
     public NotificationRepository(ITenantConnectionFactory factory, IOptions<DatabaseOptions> options) : base(factory, options) { }
 
     public Task<IReadOnlyList<Notification>> GetByUserAsync(int userId, int take = 50, CancellationToken ct = default) =>
-        QueryAsync<Notification>("SELECT TOP (@Take) * FROM dbo.Notifications WHERE UserId = @UserId ORDER BY CreatedAt DESC",
-            new { UserId = userId, Take = Math.Clamp(take, 1, 200) }, ct);
+        QuerySpAsync<Notification>("dbo.usp_FidaTM_Notification_GetByUser", new { UserId = userId, Take = take }, ct);
 
-    public Task<int> CreateAsync(Notification notification, CancellationToken ct = default) =>
-        ExecuteScalarAsync<int>("""
-            INSERT INTO dbo.Notifications (UserId, Type, Title, Message, LinkUrl)
-            OUTPUT INSERTED.NotificationId
-            VALUES (@UserId, @Type, @Title, @Message, @LinkUrl)
-            """, notification, ct);
+    public Task<int> CreateAsync(Notification n, CancellationToken ct = default) =>
+        ExecuteScalarSpAsync<int>("dbo.usp_FidaTM_Notification_Create", new { n.UserId, n.Type, n.Title, n.Message, n.LinkUrl }, ct);
 
     public Task MarkAsReadAsync(int notificationId, int userId, CancellationToken ct = default) =>
-        ExecuteAsync("UPDATE dbo.Notifications SET IsRead = 1 WHERE NotificationId = @NotificationId AND UserId = @UserId",
-            new { NotificationId = notificationId, UserId = userId }, ct);
+        ExecuteSpAsync("dbo.usp_FidaTM_Notification_MarkRead", new { NotificationId = notificationId, UserId = userId }, ct);
 
     public Task MarkAllAsReadAsync(int userId, CancellationToken ct = default) =>
-        ExecuteAsync("UPDATE dbo.Notifications SET IsRead = 1 WHERE UserId = @UserId AND IsRead = 0",
-            new { UserId = userId }, ct);
+        ExecuteSpAsync("dbo.usp_FidaTM_Notification_MarkAllRead", new { UserId = userId }, ct);
 }

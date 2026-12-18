@@ -11,33 +11,22 @@ public sealed class TodoRepository : TenantRepositoryBase, ITodoRepository
     public TodoRepository(ITenantConnectionFactory factory, IOptions<DatabaseOptions> options) : base(factory, options) { }
 
     public Task<IReadOnlyList<TodoItem>> GetByUserAsync(int userId, string? status, DateTime? dueDate, CancellationToken ct = default) =>
-        QueryAsync<TodoItem>("""
-            SELECT id AS TodoId, userId AS UserId, title AS Title, COALESCE(priority, 'Medium') AS Priority,
-                   COALESCE(status, 'Pending') AS Status, dueDate AS DueDate,
-                   COALESCE(createdAt, GETUTCDATE()) AS CreatedAt, COALESCE(updatedAt, GETUTCDATE()) AS UpdatedAt
-            FROM dbo.Todos
-            WHERE userId = @UserId AND COALESCE(isDeleted, 0) = 0
-              AND (@Status IS NULL OR LOWER(status) = LOWER(@Status))
-              AND (@DueDate IS NULL OR CAST(dueDate AS DATE) = CAST(@DueDate AS DATE))
-            ORDER BY createdAt DESC
-            """, new { UserId = userId, Status = string.IsNullOrWhiteSpace(status) ? null : status, DueDate = dueDate }, ct);
+        QuerySpAsync<TodoItem>("dbo.usp_FidaTM_Todo_GetByUser", new
+        {
+            UserId = userId,
+            Status = string.IsNullOrWhiteSpace(status) ? null : status,
+            DueDate = dueDate?.Date
+        }, ct);
 
     public Task<TodoItem?> GetByIdAsync(int todoId, CancellationToken ct = default) =>
-        QuerySingleOrDefaultAsync<TodoItem>(
-            "SELECT id AS TodoId, userId AS UserId, title AS Title, priority AS Priority, status AS Status, dueDate AS DueDate FROM dbo.Todos WHERE id = @TodoId AND COALESCE(isDeleted, 0) = 0",
-            new { TodoId = todoId }, ct);
+        QuerySingleOrDefaultSpAsync<TodoItem>("dbo.usp_FidaTM_Todo_GetById", new { TodoId = todoId }, ct);
 
-    public Task<int> CreateAsync(TodoItem todo, CancellationToken ct = default) =>
-        ExecuteScalarAsync<int>("""
-            INSERT INTO dbo.Todos (userId, title, priority, status, dueDate, createdAt, updatedAt, isDeleted)
-            OUTPUT INSERTED.id
-            VALUES (@UserId, @Title, @Priority, @Status, @DueDate, GETUTCDATE(), GETUTCDATE(), 0)
-            """, todo, ct);
+    public Task<int> CreateAsync(TodoItem t, CancellationToken ct = default) =>
+        ExecuteScalarSpAsync<int>("dbo.usp_FidaTM_Todo_Create", new { t.UserId, t.Title, t.Priority, t.Status, t.DueDate }, ct);
 
     public Task UpdateStatusAsync(int todoId, string status, CancellationToken ct = default) =>
-        ExecuteAsync("UPDATE dbo.Todos SET status = @Status, updatedAt = GETUTCDATE() WHERE id = @TodoId",
-            new { TodoId = todoId, Status = status }, ct);
+        ExecuteSpAsync("dbo.usp_FidaTM_Todo_UpdateStatus", new { TodoId = todoId, Status = status }, ct);
 
     public Task DeleteAsync(int todoId, CancellationToken ct = default) =>
-        ExecuteAsync("UPDATE dbo.Todos SET isDeleted = 1, updatedAt = GETUTCDATE() WHERE id = @TodoId", new { TodoId = todoId }, ct);
+        ExecuteSpAsync("dbo.usp_FidaTM_Todo_Delete", new { TodoId = todoId }, ct);
 }

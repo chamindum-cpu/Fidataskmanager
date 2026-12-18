@@ -4,6 +4,7 @@ namespace FidaTaskManager.Domain.Interfaces;
 
 public interface IProjectRepository
 {
+    Task<(int TodoCount, int InProgressCount, int CompletedCount, int TotalProjects)> GetSummaryAsync(bool includeHidden, CancellationToken ct = default);
     Task<IReadOnlyList<ProjectTask>> GetAllAsync(int? clientId, string? search, int? statusId, int? taskMasterId, bool includeHidden, CancellationToken ct = default);
     Task<ProjectTask?> GetByIdAsync(int taskId, CancellationToken ct = default);
     Task<int> CreateAsync(ProjectTask project, CancellationToken ct = default);
