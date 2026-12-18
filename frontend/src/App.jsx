@@ -59,7 +59,6 @@ export default function App() {
           <Route path="todos" element={<TodosPage />} />
           <Route path="templates" element={<AdminRoute><TemplatesPage /></AdminRoute>} />
           <Route path="clients" element={<AdminRoute><Navigate to="/admin?tab=clients" replace /></AdminRoute>} />
-          <Route path="documents" element={<AdminRoute><Navigate to="/admin?tab=documents" replace /></AdminRoute>} />
           <Route path="admin" element={<AdminRoute><AdminPage /></AdminRoute>} />
           <Route path="profile" element={<ProfilePage />} />
         </Route>

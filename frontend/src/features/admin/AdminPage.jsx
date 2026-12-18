@@ -1,45 +1,26 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ShieldCheck,
   Users,
   Calendar,
-  FileSearch,
   Building2,
-  FileText,
   KeyRound,
   Plus,
   Mail,
-  Upload,
-  Download,
   Trash2,
   Edit3,
   Flame,
   Zap,
   CheckCircle2,
   FolderKanban,
-  Activity,
   X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { apiClient } from '../../api/axiosClient';
 import { useAuth } from '../../context/AuthContext';
 import UserRightsTab from './UserRightsTab';
-
-const auditBadgeStyle = (action = '') => {
-  const a = action.toUpperCase();
-  if (a.includes('DELETE') || a.includes('FAIL') || a.includes('LOCK') || a.includes('REVOKE')) {
-    return { background: 'rgba(227, 68, 34, 0.14)', color: '#E34422', border: '1px solid rgba(227, 68, 34, 0.30)' };
-  }
-  if (a.includes('CREATE') || a.includes('ADD') || a.includes('SUCCESS')) {
-    return { background: 'rgba(113, 189, 67, 0.15)', color: '#4E8F28', border: '1px solid rgba(113, 189, 67, 0.32)' };
-  }
-  if (a.includes('UPDATE') || a.includes('EDIT') || a.includes('RIGHTS') || a.includes('ROLE')) {
-    return { background: 'rgba(24, 165, 221, 0.14)', color: '#1290C2', border: '1px solid rgba(24, 165, 221, 0.32)' };
-  }
-  return { background: 'rgba(245, 197, 24, 0.20)', color: '#B48A04', border: '1px solid rgba(245, 197, 24, 0.38)' };
-};
 
 export default function AdminPage() {
   const { user, isAdmin } = useAuth();
@@ -56,10 +37,6 @@ export default function AdminPage() {
   const [editingClient, setEditingClient] = useState(null);
   const [clientForm, setClientForm] = useState({ clientName: '', address: '' });
   const [contactForm, setContactForm] = useState({ fullName: '', email: '' });
-
-  // Documents state (project-specific upload & filter)
-  const fileRef = useRef(null);
-  const [docProjectId, setDocProjectId] = useState('');
 
   // Holidays state
   const [holidayForm, setHolidayForm] = useState({ name: '', holidayDate: '' });
@@ -88,19 +65,6 @@ export default function AdminPage() {
     queryFn: async () => (await apiClient.get(`/clients/${selectedClient.clientId}/contacts`)).data,
   });
 
-  const { data: projectsLookup = [] } = useQuery({
-    queryKey: ['admin-projects-lookup'],
-    enabled: section === 'documents',
-    queryFn: async () => (await apiClient.get('/projects')).data,
-  });
-
-  const { data: docs = [] } = useQuery({
-    queryKey: ['documents', docProjectId],
-    enabled: section === 'documents',
-    queryFn: async () =>
-      (await apiClient.get('/documents', { params: { taskId: docProjectId || undefined } })).data,
-  });
-
   const { data: users = [] } = useQuery({
     queryKey: ['admin-users'],
     enabled: section === 'users' && isAdmin,
@@ -113,18 +77,10 @@ export default function AdminPage() {
     queryFn: async () => (await apiClient.get('/holidays')).data,
   });
 
-  const { data: auditLogs = [] } = useQuery({
-    queryKey: ['audit-logs'],
-    enabled: section === 'audit' && isAdmin,
-    queryFn: async () => (await apiClient.get('/admin/audit-logs')).data,
-  });
-
   const highCount = matrix.reduce((s, r) => s + r.high.length, 0);
   const medCount = matrix.reduce((s, r) => s + r.medium.length, 0);
   const lowCount = matrix.reduce((s, r) => s + r.low.length, 0);
   const totalMatrixProjects = highCount + medCount + lowCount;
-
-  const projectNameById = new Map(projectsLookup.map((p) => [p.taskId, p.taskName]));
 
   // Client Handlers
   const openCreateClient = () => {
@@ -190,48 +146,6 @@ export default function AdminPage() {
       qc.invalidateQueries({ queryKey: ['client-contacts', selectedClient.clientId] });
     } catch (err) {
       toast.error(err.response?.data?.message || 'Could not remove contact.');
-    }
-  };
-
-  // Document Handlers
-  const handleUploadDoc = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const fd = new FormData();
-    fd.append('File', file);
-    if (docProjectId) fd.append('TaskId', docProjectId);
-    try {
-      await apiClient.post('/documents/upload', fd, { headers: { 'Content-Type': 'multipart/form-data' } });
-      toast.success(docProjectId ? 'Document uploaded to selected project!' : 'Document uploaded securely.');
-      qc.invalidateQueries({ queryKey: ['documents'] });
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Upload failed.');
-    }
-    e.target.value = '';
-  };
-
-  const handleDownloadDoc = async (doc) => {
-    try {
-      const res = await apiClient.get(`/documents/${doc.documentId}/download`, { responseType: 'blob' });
-      const url = URL.createObjectURL(res.data);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = doc.originalName;
-      a.click();
-      URL.revokeObjectURL(url);
-    } catch {
-      toast.error('Download failed.');
-    }
-  };
-
-  const handleDeleteDoc = async (docId) => {
-    if (!window.confirm('Delete this document?')) return;
-    try {
-      await apiClient.delete(`/documents/${docId}`);
-      toast.success('Document deleted.');
-      qc.invalidateQueries({ queryKey: ['documents'] });
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Could not delete document.');
     }
   };
 
@@ -304,19 +218,10 @@ export default function AdminPage() {
   const tabs = [
     { id: 'matrix', label: 'Task Matrix', icon: ShieldCheck, visible: true },
     { id: 'clients', label: 'Clients & Contacts', icon: Building2, visible: true },
-    { id: 'documents', label: 'Documents', icon: FileText, visible: true },
     { id: 'holidays', label: 'Holidays', icon: Calendar, visible: true },
     { id: 'users', label: 'Users', icon: Users, visible: isAdmin },
     { id: 'rights', label: 'User Rights', icon: KeyRound, visible: isAdmin },
-    { id: 'audit', label: 'Audit Logs', icon: FileSearch, visible: isAdmin },
   ].filter((t) => t.visible);
-
-  const auditCreateCount = auditLogs.filter((a) => (a.action || '').toUpperCase().includes('CREATE')).length;
-  const auditUpdateCount = auditLogs.filter((a) => (a.action || '').toUpperCase().includes('UPDATE')).length;
-  const auditSecurityCount = auditLogs.filter((a) => {
-    const act = (a.action || '').toUpperCase();
-    return act.includes('DELETE') || act.includes('FAIL') || act.includes('LOCK') || act.includes('LOGIN');
-  }).length;
 
   return (
     <div className="page-stack">
@@ -325,7 +230,7 @@ export default function AdminPage() {
         <div>
           <h1 style={{ fontSize: 22, fontWeight: 800 }}>Admin Management Hub</h1>
           <p style={{ color: 'var(--text-muted)', fontSize: 13 }}>
-            Manage Task Matrix, Clients &amp; Contacts, Project Documents, Holidays, Users, Rights &amp; Audit Logs
+            Manage Task Matrix, Clients &amp; Contacts, Holidays, Users, and User Rights
           </p>
         </div>
         <div className="tabs-scroll">
@@ -529,87 +434,7 @@ export default function AdminPage() {
         </div>
       )}
 
-      {/* TAB 3: DOCUMENTS (Project-specific upload & filter) */}
-      {section === 'documents' && (
-        <div className="page-stack">
-          <div className="sf-card" style={{ padding: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: '1 1 280px' }}>
-              <FolderKanban size={17} color="#18A5DD" />
-              <select
-                className="sf-select"
-                style={{ maxWidth: 340 }}
-                value={docProjectId}
-                onChange={(e) => setDocProjectId(e.target.value)}
-              >
-                <option value="">All Documents / General Workspace</option>
-                {projectsLookup.map((p) => (
-                  <option key={p.taskId} value={p.taskId}>{p.taskName}</option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <input ref={fileRef} type="file" hidden onChange={handleUploadDoc} />
-              <button className="sf-btn sf-btn-primary sf-btn-sm" onClick={() => fileRef.current?.click()}>
-                <Upload size={15} /> {docProjectId ? 'Upload to Selected Project' : 'Upload General Document'}
-              </button>
-            </div>
-          </div>
-
-          <div className="sf-table-wrap">
-            <table className="sf-table">
-              <thead>
-                <tr>
-                  <th>Document</th>
-                  <th>Project</th>
-                  <th>Type</th>
-                  <th>Size</th>
-                  <th>Uploaded</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {docs.length === 0 ? (
-                  <tr><td colSpan={6} style={{ textAlign: 'center', padding: 30, color: 'var(--text-muted)' }}>No documents uploaded yet.</td></tr>
-                ) : (
-                  docs.map((d) => (
-                    <tr key={d.documentId}>
-                      <td style={{ fontWeight: 600 }}>
-                        <FileText size={14} style={{ marginRight: 6, verticalAlign: 'middle', color: '#71BD43' }} />
-                        {d.originalName}
-                      </td>
-                      <td>
-                        {d.taskId ? (
-                          <span className="sf-badge badge-progress">{projectNameById.get(d.taskId) || `Project #${d.taskId}`}</span>
-                        ) : (
-                          <span className="sf-badge badge-todo">General</span>
-                        )}
-                      </td>
-                      <td>{d.mimeType}</td>
-                      <td>{(d.sizeBytes / 1024).toFixed(1)} KB</td>
-                      <td>{new Date(d.createdAt).toLocaleDateString()}</td>
-                      <td>
-                        <div style={{ display: 'flex', gap: 6 }}>
-                          <button className="sf-btn sf-btn-secondary sf-btn-sm" onClick={() => handleDownloadDoc(d)}>
-                            <Download size={13} /> Download
-                          </button>
-                          {isAdmin && (
-                            <button className="sf-btn sf-btn-danger sf-btn-sm" onClick={() => handleDeleteDoc(d.documentId)}>
-                              <Trash2 size={13} />
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {/* TAB 4: HOLIDAYS */}
+      {/* TAB 3: HOLIDAYS */}
       {section === 'holidays' && (
         <div className="sf-card" style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 14 }}>
           {isAdmin && (
@@ -689,87 +514,6 @@ export default function AdminPage() {
 
       {/* TAB 6: USER RIGHTS (RBAC Matrix & User Overrides) */}
       {section === 'rights' && isAdmin && <UserRightsTab />}
-
-      {/* TAB 7: COLORFUL AUDIT LOGS */}
-      {section === 'audit' && isAdmin && (
-        <div className="page-stack">
-          <div className="kpi-grid">
-            <div className="sf-card kpi-card" style={{ borderTop: '3px solid #18A5DD' }}>
-              <div>
-                <div className="kpi-label">Recent Events</div>
-                <div className="kpi-value" style={{ color: '#18A5DD' }}>{auditLogs.length}</div>
-              </div>
-              <div className="kpi-icon" style={{ background: 'rgba(24,165,221,0.14)', color: '#18A5DD' }}>
-                <Activity size={20} />
-              </div>
-            </div>
-            <div className="sf-card kpi-card" style={{ borderTop: '3px solid #71BD43' }}>
-              <div>
-                <div className="kpi-label">Creations</div>
-                <div className="kpi-value" style={{ color: '#71BD43' }}>{auditCreateCount}</div>
-              </div>
-              <div className="kpi-icon" style={{ background: 'rgba(113,189,67,0.15)', color: '#71BD43' }}>
-                <Plus size={20} />
-              </div>
-            </div>
-            <div className="sf-card kpi-card" style={{ borderTop: '3px solid #F5C518' }}>
-              <div>
-                <div className="kpi-label">Updates</div>
-                <div className="kpi-value" style={{ color: '#D97706' }}>{auditUpdateCount}</div>
-              </div>
-              <div className="kpi-icon" style={{ background: 'rgba(245,197,24,0.18)', color: '#D97706' }}>
-                <Edit3 size={20} />
-              </div>
-            </div>
-            <div className="sf-card kpi-card" style={{ borderTop: '3px solid #E34422' }}>
-              <div>
-                <div className="kpi-label">Auth / Deletions</div>
-                <div className="kpi-value" style={{ color: '#E34422' }}>{auditSecurityCount}</div>
-              </div>
-              <div className="kpi-icon" style={{ background: 'rgba(227,68,34,0.14)', color: '#E34422' }}>
-                <ShieldCheck size={20} />
-              </div>
-            </div>
-          </div>
-
-          <div className="sf-table-wrap">
-            <table className="sf-table">
-              <thead>
-                <tr>
-                  <th>Time (UTC)</th>
-                  <th>User ID</th>
-                  <th>Action</th>
-                  <th>Entity</th>
-                  <th>IP Address</th>
-                </tr>
-              </thead>
-              <tbody>
-                {auditLogs.map((a) => (
-                  <tr key={a.auditId}>
-                    <td style={{ fontSize: 12.5 }}>{new Date(a.createdAt).toLocaleString()}</td>
-                    <td>
-                      <span className="sf-badge badge-todo">User #{a.userId || '-'}</span>
-                    </td>
-                    <td>
-                      <span
-                        className="sf-badge"
-                        style={auditBadgeStyle(a.action)}
-                      >
-                        {a.action}
-                      </span>
-                    </td>
-                    <td>
-                      <span style={{ fontWeight: 600, color: '#18A5DD' }}>{a.entityType}</span>{' '}
-                      {a.entityId ? <span style={{ color: 'var(--text-muted)' }}>#{a.entityId}</span> : ''}
-                    </td>
-                    <td><code>{a.ipAddress || '-'}</code></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
 
       {/* Contacts Modal */}
       {selectedClient && (
