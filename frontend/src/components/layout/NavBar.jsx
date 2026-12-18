@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Bell, Moon, Sun, CheckCheck, Search, Menu } from 'lucide-react';
+import { Bell, Moon, Sun, CheckCheck, Search } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
@@ -19,15 +19,6 @@ export default function NavBar({ onOpenMobile }) {
   return (
     <header className="sf-navbar">
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        {onOpenMobile && (
-          <button
-            className="sf-icon-btn sf-mobile-menu-btn"
-            onClick={onOpenMobile}
-            title="Toggle Menu"
-          >
-            <Menu size={18} />
-          </button>
-        )}
         <div>
           <div style={{ fontFamily: 'Poppins, sans-serif', fontWeight: 700, fontSize: 15.5 }}>
             TASK MANAGER
