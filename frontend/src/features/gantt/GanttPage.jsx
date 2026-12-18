@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { apiClient } from '../../api/axiosClient';
+import { useAuth } from '../../context/AuthContext';
 import { useConfirm } from '../../context/ConfirmContext';
 import './GanttPage.css';
 
@@ -40,6 +41,7 @@ const toDateTimeLocal = (val) => {
 
 export default function GanttPage() {
   const { projectId } = useParams();
+  const { isAdmin } = useAuth();
   const { confirm } = useConfirm();
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -87,6 +89,20 @@ export default function GanttPage() {
     queryKey: ['gantt', projectId],
     queryFn: async () => (await apiClient.get(`/projects/${projectId}/gantt`)).data,
   });
+
+  const { data: projectAccess } = useQuery({
+    queryKey: ['project-access', projectId],
+    retry: false,
+    queryFn: async () => {
+      try {
+        return (await apiClient.get(`/projects/${projectId}/access`)).data;
+      } catch {
+        return null;
+      }
+    },
+  });
+
+  const canManageGantt = isAdmin || Boolean(projectAccess?.isOwner) || Boolean(projectAccess?.canManageGantt);
 
   const rawNodes = data?.nodes || [];
 
@@ -444,22 +460,28 @@ export default function GanttPage() {
           </div>
         </div>
         <div className="page-header-actions">
-          <button
-            className="sf-btn sf-btn-secondary sf-btn-sm"
-            style={{ borderColor: '#18A5DD', color: '#18A5DD' }}
-            onClick={() => setShowDepModal(true)}
-          >
-            <Link2 size={14} /> Connect Dependency
-          </button>
+          {canManageGantt ? (
+            <button
+              className="sf-btn sf-btn-secondary sf-btn-sm"
+              style={{ borderColor: '#18A5DD', color: '#18A5DD' }}
+              onClick={() => setShowDepModal(true)}
+            >
+              <Link2 size={14} /> Connect Dependency
+            </button>
+          ) : (
+            <span className="sf-badge badge-todo">View-Only Gantt</span>
+          )}
           <button className="sf-btn sf-btn-secondary sf-btn-sm" onClick={scrollToToday}>
             <Crosshair size={14} /> Today
           </button>
           <button className="sf-btn sf-btn-secondary sf-btn-sm" onClick={handleExport}>
             <Download size={14} /> Export
           </button>
-          <button className="sf-btn sf-btn-primary sf-btn-sm" onClick={() => setShowAddTask(true)}>
-            <Plus size={14} /> Add Task
-          </button>
+          {canManageGantt && (
+            <button className="sf-btn sf-btn-primary sf-btn-sm" onClick={() => setShowAddTask(true)}>
+              <Plus size={14} /> Add Task
+            </button>
+          )}
         </div>
       </div>
 

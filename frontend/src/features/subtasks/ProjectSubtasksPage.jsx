@@ -22,6 +22,10 @@ import {
   X,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
+  ArrowUp,
+  ArrowDown,
+  GripVertical,
   Users,
   ShieldAlert,
 } from 'lucide-react';
@@ -50,6 +54,8 @@ export default function ProjectSubtasksPage() {
 
   const [activeView, setActiveView] = useState('list'); // 'list' | 'board' | 'calendar' | 'charts' | 'docs' | 'files' | 'hierarchy'
   const [hierarchyForm, setHierarchyForm] = useState({ userId: '', hierarchyLevel: 3, roleTitle: 'Team Member', canManageGantt: false });
+  const [collapsedParents, setCollapsedParents] = useState(() => new Set());
+  const [dragRowId, setDragRowId] = useState(null);
   const [showAdd, setShowAdd] = useState(false);
   const [parentId, setParentId] = useState(null);
   const [drawerSubTaskId, setDrawerSubTaskId] = useState(null);
@@ -379,6 +385,56 @@ export default function ProjectSubtasksPage() {
   }, [calMonth]);
 
   const isOwnerOrAdmin = isAdmin || projectAccess?.isOwner || project?.taskMasterId === user?.userId;
+  const canManageProject = isOwnerOrAdmin || Boolean(projectAccess?.canManageGantt);
+
+  // Build parent -> children tree for Expand/Collapse and Table Reorder
+  const { visibleSubtasks, childrenCountMap } = useMemo(() => {
+    const map = new Map();
+    subtasks.forEach((s) => {
+      if (s.parentSubTaskId) {
+        const arr = map.get(s.parentSubTaskId) || [];
+        arr.push(s);
+        map.set(s.parentSubTaskId, arr);
+      }
+    });
+    const roots = subtasks.filter((s) => !s.parentSubTaskId || !subtasks.some((p) => p.subTaskId === s.parentSubTaskId));
+    const ordered = [];
+    const appendNode = (node) => {
+      ordered.push(node);
+      const kids = map.get(node.subTaskId) || [];
+      if (kids.length > 0 && !collapsedParents.has(node.subTaskId)) {
+        kids.forEach(appendNode);
+      }
+    };
+    roots.forEach(appendNode);
+    return { visibleSubtasks: ordered, childrenCountMap: map };
+  }, [subtasks, collapsedParents]);
+
+  const toggleParentExpand = (parentSubTaskId) => {
+    setCollapsedParents((prev) => {
+      const next = new Set(prev);
+      if (next.has(parentSubTaskId)) next.delete(parentSubTaskId);
+      else next.add(parentSubTaskId);
+      return next;
+    });
+  };
+
+  const handleReorderSwap = async (indexA, indexB) => {
+    const list = [...visibleSubtasks];
+    if (indexA < 0 || indexB < 0 || indexA >= list.length || indexB >= list.length) return;
+    const itemA = list[indexA];
+    const itemB = list[indexB];
+    try {
+      await Promise.all([
+        apiClient.patch(`/subtasks/${itemA.subTaskId}/reorder`, { sortOrder: indexB + 1 }),
+        apiClient.patch(`/subtasks/${itemB.subTaskId}/reorder`, { sortOrder: indexA + 1 }),
+      ]);
+      toast.success('Subtask position updated.');
+      refresh();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Could not reorder subtasks.');
+    }
+  };
 
   const handleSaveHierarchy = async (e) => {
     e.preventDefault();
@@ -443,9 +499,11 @@ export default function ProjectSubtasksPage() {
           <button className="sf-btn sf-btn-secondary sf-btn-sm" onClick={handleExport}>
             <Download size={14} /> Export CSV
           </button>
-          <button className="sf-btn sf-btn-primary sf-btn-sm" onClick={() => { setParentId(null); setShowAdd(true); }}>
-            <Plus size={15} /> Add Sub Task
-          </button>
+          {canManageProject && (
+            <button className="sf-btn sf-btn-primary sf-btn-sm" onClick={() => { setParentId(null); setShowAdd(true); }}>
+              <Plus size={15} /> Add Sub Task
+            </button>
+          )}
         </div>
       </div>
 
@@ -460,7 +518,7 @@ export default function ProjectSubtasksPage() {
             { id: 'charts', label: 'Charts & Burndown', icon: BarChart3 },
             { id: 'docs', label: 'Docs', icon: FileText },
             { id: 'files', label: 'Files', icon: Paperclip },
-            { id: 'hierarchy', label: 'Team & Hierarchy', icon: Users },
+            ...(canManageProject ? [{ id: 'hierarchy', label: 'Team & Hierarchy', icon: Users }] : []),
           ].map((v) => {
             const Icon = v.icon;
             return (
@@ -479,11 +537,31 @@ export default function ProjectSubtasksPage() {
           })}
         </div>
 
-        {activeView === 'board' && (
-          <button type="button" className="sf-btn sf-btn-secondary sf-btn-sm" onClick={() => setShowAddStatus(true)}>
-            <Plus size={14} /> Custom Status Column
-          </button>
-        )}
+        <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+          {activeView === 'list' && childrenCountMap.size > 0 && (
+            <>
+              <button
+                type="button"
+                className="sf-btn sf-btn-secondary sf-btn-sm"
+                onClick={() => setCollapsedParents(new Set())}
+              >
+                Expand All
+              </button>
+              <button
+                type="button"
+                className="sf-btn sf-btn-secondary sf-btn-sm"
+                onClick={() => setCollapsedParents(new Set(Array.from(childrenCountMap.keys())))}
+              >
+                Collapse All
+              </button>
+            </>
+          )}
+          {activeView === 'board' && canManageProject && (
+            <button type="button" className="sf-btn sf-btn-secondary sf-btn-sm" onClick={() => setShowAddStatus(true)}>
+              <Plus size={14} /> Custom Status Column
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Compact KPI Charts above List view */}
@@ -497,13 +575,15 @@ export default function ProjectSubtasksPage() {
           <table className="sf-table">
             <thead>
               <tr>
-                <th style={{ width: 38 }}>
-                  <input
-                    type="checkbox"
-                    checked={subtasks.length > 0 && selectedIds.length === subtasks.length}
-                    onChange={toggleSelectAll}
-                  />
-                </th>
+                {canManageProject && (
+                  <th style={{ width: 38 }}>
+                    <input
+                      type="checkbox"
+                      checked={subtasks.length > 0 && selectedIds.length === subtasks.length}
+                      onChange={toggleSelectAll}
+                    />
+                  </th>
+                )}
                 <th>#</th>
                 <th>Sub Task &amp; Metadata</th>
                 <th>End Date</th>
@@ -515,31 +595,60 @@ export default function ProjectSubtasksPage() {
             </thead>
             <tbody>
               {isLoading ? (
-                <tr><td colSpan={8} style={{ textAlign: 'center', padding: 30 }}>Loading subtasks...</td></tr>
-              ) : subtasks.length === 0 ? (
-                <tr><td colSpan={8} style={{ textAlign: 'center', padding: 30, color: 'var(--text-muted)' }}>No subtasks yet. Click &quot;Add Sub Task&quot; to begin.</td></tr>
+                <tr><td colSpan={canManageProject ? 8 : 7} style={{ textAlign: 'center', padding: 30 }}>Loading subtasks...</td></tr>
+              ) : visibleSubtasks.length === 0 ? (
+                <tr><td colSpan={canManageProject ? 8 : 7} style={{ textAlign: 'center', padding: 30, color: 'var(--text-muted)' }}>No subtasks yet.</td></tr>
               ) : (
-                subtasks.map((st, idx) => {
+                visibleSubtasks.map((st, idx) => {
                   const m = metaMap.get(st.subTaskId);
                   const cs = m?.customStatusId ? customStatuses.find((c) => c.customStatusId === m.customStatusId) : null;
                   const trackedHrs = m?.trackedSeconds ? (m.trackedSeconds / 3600).toFixed(1) : '0.0';
                   const isChecked = selectedIds.includes(st.subTaskId);
+                  const childCount = (childrenCountMap.get(st.subTaskId) || []).length;
+                  const isCollapsed = collapsedParents.has(st.subTaskId);
 
                   return (
                     <tr
                       key={st.subTaskId}
+                      draggable={canManageProject}
+                      onDragStart={() => { if (canManageProject) setDragRowId(st.subTaskId); }}
+                      onDragOver={(e) => { if (canManageProject) e.preventDefault(); }}
+                      onDrop={() => {
+                        if (!canManageProject || !dragRowId || dragRowId === st.subTaskId) return;
+                        const fromIdx = visibleSubtasks.findIndex((x) => x.subTaskId === dragRowId);
+                        setDragRowId(null);
+                        if (fromIdx >= 0) handleReorderSwap(fromIdx, idx);
+                      }}
                       style={{ background: isChecked ? 'rgba(24,165,221,0.08)' : undefined }}
                     >
+                      {canManageProject && (
+                        <td>
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            onChange={() => toggleSelectOne(st.subTaskId)}
+                          />
+                        </td>
+                      )}
                       <td>
-                        <input
-                          type="checkbox"
-                          checked={isChecked}
-                          onChange={() => toggleSelectOne(st.subTaskId)}
-                        />
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                          {canManageProject && <GripVertical size={13} style={{ color: 'var(--text-muted)', cursor: 'grab' }} />}
+                          <span>{st.parentSubTaskId ? `↳ ${idx + 1}` : idx + 1}</span>
+                        </div>
                       </td>
-                      <td>{st.parentSubTaskId ? `↳ ${idx + 1}` : idx + 1}</td>
                       <td style={{ paddingLeft: st.parentSubTaskId ? 28 : 12 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                          {childCount > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => toggleParentExpand(st.subTaskId)}
+                              className="sf-btn sf-btn-ghost sf-btn-sm"
+                              style={{ padding: '2px 4px', minWidth: 22 }}
+                              title={isCollapsed ? 'Expand child tasks' : 'Collapse child tasks'}
+                            >
+                              {isCollapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
+                            </button>
+                          )}
                           <span
                             onClick={() => setDrawerSubTaskId(st.subTaskId)}
                             style={{ fontWeight: 600, cursor: 'pointer', color: 'var(--text-primary)' }}
@@ -547,6 +656,11 @@ export default function ProjectSubtasksPage() {
                           >
                             {st.subTaskName}
                           </span>
+                          {childCount > 0 && (
+                            <span className="sf-badge badge-todo" style={{ fontSize: 10 }}>
+                              {childCount} {childCount === 1 ? 'child' : 'children'}
+                            </span>
+                          )}
                           {cs && (
                             <span
                               style={{
@@ -568,13 +682,15 @@ export default function ProjectSubtasksPage() {
                             </span>
                           )}
                         </div>
-                        <button
-                          className="sf-btn sf-btn-ghost sf-btn-sm"
-                          style={{ padding: '1px 6px', fontSize: 11, marginTop: 2 }}
-                          onClick={() => { setParentId(st.subTaskId); setShowAdd(true); }}
-                        >
-                          + Add child
-                        </button>
+                        {canManageProject && (
+                          <button
+                            className="sf-btn sf-btn-ghost sf-btn-sm"
+                            style={{ padding: '1px 6px', fontSize: 11, marginTop: 2 }}
+                            onClick={() => { setParentId(st.subTaskId); setShowAdd(true); }}
+                          >
+                            + Add child
+                          </button>
+                        )}
                       </td>
                       <td>{new Date(st.endDate).toLocaleDateString()}</td>
                       <td>
@@ -610,7 +726,29 @@ export default function ProjectSubtasksPage() {
                         </div>
                       </td>
                       <td>
-                        <div style={{ display: 'flex', gap: 6 }}>
+                        <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+                          {canManageProject && (
+                            <>
+                              <button
+                                className="sf-btn sf-btn-ghost sf-btn-sm"
+                                style={{ padding: '4px 5px' }}
+                                disabled={idx === 0}
+                                onClick={() => handleReorderSwap(idx, idx - 1)}
+                                title="Move Up"
+                              >
+                                <ArrowUp size={13} />
+                              </button>
+                              <button
+                                className="sf-btn sf-btn-ghost sf-btn-sm"
+                                style={{ padding: '4px 5px' }}
+                                disabled={idx === visibleSubtasks.length - 1}
+                                onClick={() => handleReorderSwap(idx, idx + 1)}
+                                title="Move Down"
+                              >
+                                <ArrowDown size={13} />
+                              </button>
+                            </>
+                          )}
                           <button
                             className="sf-btn sf-btn-primary sf-btn-sm"
                             onClick={() => setDrawerSubTaskId(st.subTaskId)}
@@ -618,9 +756,11 @@ export default function ProjectSubtasksPage() {
                           >
                             <PanelRightOpen size={13} /> Drawer
                           </button>
-                          <button className="sf-btn sf-btn-danger sf-btn-sm" onClick={() => handleDelete(st.subTaskId)}>
-                            <Trash2 size={13} />
-                          </button>
+                          {canManageProject && (
+                            <button className="sf-btn sf-btn-danger sf-btn-sm" onClick={() => handleDelete(st.subTaskId)}>
+                              <Trash2 size={13} />
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -725,7 +865,8 @@ export default function ProjectSubtasksPage() {
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 6 }}>
+          <div style={{ overflowX: 'auto' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 6, minWidth: 680 }}>
             {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
               <div key={d} style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--text-muted)', textAlign: 'center', paddingBottom: 6 }}>
                 {d}
@@ -838,6 +979,7 @@ export default function ProjectSubtasksPage() {
                 </div>
               );
             })}
+          </div>
           </div>
         </div>
       )}

@@ -54,7 +54,8 @@ public sealed class SubTaskRepository : TenantRepositoryBase, ISubTaskRepository
             ActualStartDate = actualStartDate, ActualEndDate = actualEndDate
         }, ct);
 
-    public Task ReorderAsync(int subTaskId, int newSortOrder, CancellationToken ct = default) => Task.CompletedTask;
+    public Task ReorderAsync(int subTaskId, int newSortOrder, CancellationToken ct = default) =>
+        ExecuteSpAsync("pm.usp_SubTask_Reorder", new { SubTaskId = subTaskId, SortOrder = newSortOrder }, ct);
 
     public Task SoftDeleteAsync(int subTaskId, CancellationToken ct = default) =>
         ExecuteSpAsync("dbo.usp_FidaTM_SubTask_Delete", new { SubTaskId = subTaskId }, ct);

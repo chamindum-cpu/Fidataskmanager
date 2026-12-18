@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace FidaTaskManager.Api.Controllers;
 
-[Authorize(Roles = "SuperAdmin,Admin")]
+[Authorize]
 [Route("api/v1/templates")]
 public sealed class TemplatesController : ApiControllerBase
 {
@@ -22,7 +22,7 @@ public sealed class TemplatesController : ApiControllerBase
         Ok(await _templates.GetByIdAsync(id, ct) ?? throw new NotFoundException("Template", id));
 
     [HttpPost]
-    [Authorize(Roles = "SuperAdmin,Admin,ProjectMaster")]
+    [Authorize(Roles = "SuperAdmin,Admin")]
     public async Task<IActionResult> Create([FromBody] CreateTemplateRequest request, CancellationToken ct)
     {
         var id = await _templates.CreateAsync(new ProjectTemplate
@@ -35,7 +35,7 @@ public sealed class TemplatesController : ApiControllerBase
     }
 
     [HttpPut("{id:int}")]
-    [Authorize(Roles = "SuperAdmin,Admin,ProjectMaster")]
+    [Authorize(Roles = "SuperAdmin,Admin")]
     public async Task<IActionResult> Update(int id, [FromBody] CreateTemplateRequest request, CancellationToken ct)
     {
         var existing = await _templates.GetByIdAsync(id, ct) ?? throw new NotFoundException("Template", id);
@@ -50,7 +50,7 @@ public sealed class TemplatesController : ApiControllerBase
     }
 
     [HttpDelete("{id:int}")]
-    [Authorize(Roles = "SuperAdmin,Admin,ProjectMaster")]
+    [Authorize(Roles = "SuperAdmin,Admin")]
     public async Task<IActionResult> Delete(int id, CancellationToken ct)
     {
         await _templates.DeleteAsync(id, ct);

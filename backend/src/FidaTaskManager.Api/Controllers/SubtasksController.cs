@@ -107,9 +107,13 @@ public sealed class SubtasksController : ApiControllerBase
     }
 
     [HttpPatch("{id:int}/reorder")]
-    [Authorize(Roles = "SuperAdmin,Admin,ProjectMaster")]
     public async Task<IActionResult> Reorder(int id, [FromBody] ReorderRequest request, CancellationToken ct)
     {
+        var st = await _subTasks.GetByIdAsync(id, ct);
+        var access = await _projects.EnsureCanAccessProjectAsync(st.TaskId, CurrentUserId, CurrentUserRole, ct);
+        if (!IsAdmin && !access.IsOwner && !access.CanManageGantt)
+            return Forbid();
+
         await _subTasks.ReorderAsync(id, request.SortOrder, ct);
         return NoContent();
     }

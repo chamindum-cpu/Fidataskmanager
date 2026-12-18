@@ -42,6 +42,7 @@ export default function AdminPage() {
 
   // Holidays state
   const [holidayForm, setHolidayForm] = useState({ name: '', holidayDate: '' });
+  const [holidayYear, setHolidayYear] = useState(() => String(new Date().getFullYear()));
 
   // Users state (Create & Edit)
   const [showUserModal, setShowUserModal] = useState(false);
@@ -458,33 +459,70 @@ export default function AdminPage() {
         </div>
       )}
 
-      {/* TAB 3: HOLIDAYS */}
-      {section === 'holidays' && (
-        <div className="sf-card" style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 14 }}>
-          {isAdmin && (
-            <form onSubmit={handleAddHoliday} style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-              <input className="sf-input" style={{ flex: 1, minWidth: 180 }} placeholder="Holiday Name" value={holidayForm.name} onChange={(e) => setHolidayForm({ ...holidayForm, name: e.target.value })} required />
-              <input type="date" className="sf-input" style={{ width: 180 }} value={holidayForm.holidayDate} onChange={(e) => setHolidayForm({ ...holidayForm, holidayDate: e.target.value })} required />
-              <button type="submit" className="sf-btn sf-btn-primary sf-btn-sm"><Plus size={14} /> Add Holiday</button>
-            </form>
-          )}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: 10 }}>
-            {holidays.map((h) => (
-              <div key={h.holidayId} style={{ padding: 12, border: '1px solid var(--border)', borderRadius: 10, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <div>
-                  <div style={{ fontWeight: 600 }}>{h.name}</div>
-                  <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{new Date(h.holidayDate).toLocaleDateString()}</div>
-                </div>
-                {isAdmin && (
-                  <button className="sf-btn sf-btn-danger sf-btn-sm" onClick={() => handleDeleteHoliday(h.holidayId)}>
-                    <Trash2 size={13} />
-                  </button>
-                )}
+      {/* TAB 3: HOLIDAYS (Filtered by Particular Year) */}
+      {section === 'holidays' && (() => {
+        const yearSet = new Set([
+          String(new Date().getFullYear() - 1),
+          String(new Date().getFullYear()),
+          String(new Date().getFullYear() + 1),
+          ...holidays.map((h) => String(new Date(h.holidayDate).getFullYear())),
+        ]);
+        const availableYears = Array.from(yearSet).sort();
+        const visibleHolidays = holidayYear === 'all'
+          ? holidays
+          : holidays.filter((h) => String(new Date(h.holidayDate).getFullYear()) === holidayYear);
+
+        return (
+          <div className="sf-card" style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-secondary)' }}>Filter Year:</span>
+                <select
+                  className="sf-select"
+                  style={{ width: 150 }}
+                  value={holidayYear}
+                  onChange={(e) => setHolidayYear(e.target.value)}
+                >
+                  <option value="all">All Years ({holidays.length})</option>
+                  {availableYears.map((yr) => (
+                    <option key={yr} value={yr}>{yr}</option>
+                  ))}
+                </select>
               </div>
-            ))}
+              <span className="sf-badge badge-progress">{visibleHolidays.length} holidays shown</span>
+            </div>
+
+            {isAdmin && (
+              <form onSubmit={handleAddHoliday} style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                <input className="sf-input" style={{ flex: 1, minWidth: 180 }} placeholder="Holiday Name" value={holidayForm.name} onChange={(e) => setHolidayForm({ ...holidayForm, name: e.target.value })} required />
+                <input type="date" className="sf-input" style={{ width: 180 }} value={holidayForm.holidayDate} onChange={(e) => setHolidayForm({ ...holidayForm, holidayDate: e.target.value })} required />
+                <button type="submit" className="sf-btn sf-btn-primary sf-btn-sm"><Plus size={14} /> Add Holiday</button>
+              </form>
+            )}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: 10 }}>
+              {visibleHolidays.length === 0 ? (
+                <div style={{ padding: 20, color: 'var(--text-muted)', fontSize: 13 }}>
+                  No holidays recorded for {holidayYear === 'all' ? 'any year' : holidayYear}.
+                </div>
+              ) : (
+                visibleHolidays.map((h) => (
+                  <div key={h.holidayId} style={{ padding: 12, border: '1px solid var(--border)', borderRadius: 10, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div>
+                      <div style={{ fontWeight: 600 }}>{h.name}</div>
+                      <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{new Date(h.holidayDate).toLocaleDateString()}</div>
+                    </div>
+                    {isAdmin && (
+                      <button className="sf-btn sf-btn-danger sf-btn-sm" onClick={() => handleDeleteHoliday(h.holidayId)}>
+                        <Trash2 size={13} />
+                      </button>
+                    )}
+                  </div>
+                ))
+              )}
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* TAB 5: USERS (Create & Edit for Admin & SuperAdmin) */}
       {section === 'users' && isAdmin && (

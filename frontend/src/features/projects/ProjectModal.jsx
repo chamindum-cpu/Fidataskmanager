@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { X, CheckCircle2, ChevronDown, ChevronUp } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { X, CheckCircle2, ChevronDown, ChevronUp, Layers } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { apiClient } from '../../api/axiosClient';
 
@@ -8,8 +9,18 @@ const toDateInput = (val) => {
   return new Date(val).toISOString().slice(0, 10);
 };
 
+const parseTemplateTasks = (structureJson) => {
+  try {
+    const parsed = JSON.parse(structureJson || '[]');
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+
 export default function ProjectModal({ project, clients = [], users = [], onClose, onSaved }) {
   const isEdit = Boolean(project);
+  const [selectedTemplateId, setSelectedTemplateId] = useState('');
   const [form, setForm] = useState({
     taskName: project?.taskName || '',
     description: project?.description || '',
@@ -27,6 +38,26 @@ export default function ProjectModal({ project, clients = [], users = [], onClos
   const [isFidaSuccess, setIsFidaSuccess] = useState(Boolean(project?.isFidaSuccess));
   const [saving, setSaving] = useState(false);
 
+  const { data: templates = [] } = useQuery({
+    queryKey: ['templates-import-list'],
+    enabled: !isEdit,
+    queryFn: async () => {
+      try {
+        return (await apiClient.get('/templates')).data;
+      } catch {
+        return [];
+      }
+    },
+  });
+
+  const handleSelectTemplate = (tplId) => {
+    setSelectedTemplateId(tplId);
+    const tpl = templates.find((t) => String(t.templateId) === String(tplId));
+    if (tpl && !form.description && tpl.description) {
+      setForm((prev) => ({ ...prev, description: tpl.description }));
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSaving(true);
@@ -42,8 +73,36 @@ export default function ProjectModal({ project, clients = [], users = [], onClos
         await apiClient.put(`/projects/${project.taskId}`, payload);
         toast.success('Project updated successfully.');
       } else {
-        await apiClient.post('/projects', payload);
-        toast.success('Project created successfully.');
+        const res = await apiClient.post('/projects', payload);
+        const newTaskId = res.data?.taskId;
+
+        if (selectedTemplateId && newTaskId) {
+          const tpl = templates.find((t) => String(t.templateId) === String(selectedTemplateId));
+          const blueprintTasks = parseTemplateTasks(tpl?.structureJson);
+          if (blueprintTasks.length > 0) {
+            const baseStart = new Date(form.startDate);
+            for (const item of blueprintTasks) {
+              const name = item.subTaskName || item.name || item.title;
+              if (!name) continue;
+              const days = Number(item.durationDays || 3);
+              const endDt = new Date(baseStart.getTime() + days * 86_400_000);
+              await apiClient.post('/subtasks', {
+                taskId: newTaskId,
+                subTaskName: name,
+                priorityId: Number(item.priorityId || 2),
+                weightageValue: Number(item.weightageValue || 1),
+                startDate: baseStart.toISOString(),
+                endDate: endDt.toISOString(),
+                description: item.description || '',
+              });
+            }
+            toast.success(`Project created & ${blueprintTasks.length} template tasks imported!`);
+          } else {
+            toast.success('Project created successfully.');
+          }
+        } else {
+          toast.success('Project created successfully.');
+        }
       }
       onSaved();
       onClose();
@@ -73,12 +132,31 @@ export default function ProjectModal({ project, clients = [], users = [], onClos
         <div className="sf-modal-header">
           <div>
             <h2 style={{ fontSize: 18 }}>{isEdit ? `Edit Project #${project.taskId}` : 'Create New Project'}</h2>
-            <p style={{ fontSize: 12, color: 'var(--text-muted)' }}>Set schedule, priority, client, and visibility</p>
+            <p style={{ fontSize: 12, color: 'var(--text-muted)' }}>Set schedule, priority, client, and template blueprint</p>
           </div>
           <button className="sf-icon-btn" onClick={onClose}><X size={16} /></button>
         </div>
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          {!isEdit && templates.length > 0 && (
+            <div style={{ padding: 12, borderRadius: 10, background: 'rgba(24, 165, 221, 0.08)', border: '1px solid rgba(24, 165, 221, 0.25)' }}>
+              <label className="sf-label" style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#18A5DD' }}>
+                <Layers size={13} /> Import Subtasks from Template (Optional)
+              </label>
+              <select className="sf-select" value={selectedTemplateId} onChange={(e) => handleSelectTemplate(e.target.value)}>
+                <option value="">-- Blank Project (No Template) --</option>
+                {templates.map((t) => {
+                  const count = parseTemplateTasks(t.structureJson).length;
+                  return (
+                    <option key={t.templateId} value={t.templateId}>
+                      {t.templateName} ({t.section} · {count} tasks)
+                    </option>
+                  );
+                })}
+              </select>
+            </div>
+          )}
+
           <div>
             <label className="sf-label">Project Name *</label>
             <input className="sf-input" value={form.taskName} onChange={(e) => setForm({ ...form, taskName: e.target.value })} required />
