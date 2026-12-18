@@ -4,15 +4,7 @@ import { Layers, Plus, Trash2, Edit3, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { apiClient } from '../../api/axiosClient';
 import { useConfirm } from '../../context/ConfirmContext';
-
-const parseTasks = (structureJson) => {
-  try {
-    const parsed = JSON.parse(structureJson || '[]');
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-};
+import { parseTemplateTasks, serializeTemplateStructure } from '../../utils/templateParser';
 
 export default function TemplatesPage() {
   const { confirm } = useConfirm();
@@ -44,7 +36,7 @@ export default function TemplatesPage() {
       timeRange: t.timeRange || '30 Days',
       description: t.description || '',
     });
-    setTemplateTasks(parseTasks(t.structureJson));
+    setTemplateTasks(parseTemplateTasks(t.structureJson));
     setNewTaskName('');
     setShowModal(true);
   };
@@ -62,7 +54,7 @@ export default function TemplatesPage() {
     e.preventDefault();
     const payload = {
       ...form,
-      structureJson: JSON.stringify(templateTasks),
+      structureJson: serializeTemplateStructure(editingTemplate?.structureJson, templateTasks),
     };
     try {
       if (editingTemplate) {
@@ -119,7 +111,7 @@ export default function TemplatesPage() {
             </h3>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))', gap: 14 }}>
               {items.map((t) => {
-                const taskCount = parseTasks(t.structureJson).length;
+                const taskCount = parseTemplateTasks(t.structureJson).length;
                 return (
                   <div key={t.templateId} className="sf-card sf-card-hover" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>

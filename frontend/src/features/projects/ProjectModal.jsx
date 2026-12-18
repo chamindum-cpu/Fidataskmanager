@@ -3,19 +3,11 @@ import { useQuery } from '@tanstack/react-query';
 import { X, CheckCircle2, ChevronDown, ChevronUp, Layers } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { apiClient } from '../../api/axiosClient';
+import { parseTemplateTasks } from '../../utils/templateParser';
 
 const toDateInput = (val) => {
   if (!val) return new Date().toISOString().slice(0, 10);
   return new Date(val).toISOString().slice(0, 10);
-};
-
-const parseTemplateTasks = (structureJson) => {
-  try {
-    const parsed = JSON.parse(structureJson || '[]');
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
 };
 
 export default function ProjectModal({ project, clients = [], users = [], onClose, onSaved }) {
@@ -81,13 +73,16 @@ export default function ProjectModal({ project, clients = [], users = [], onClos
           const blueprintTasks = parseTemplateTasks(tpl?.structureJson);
           if (blueprintTasks.length > 0) {
             const baseStart = new Date(form.startDate);
+            const idMap = new Map();
             for (const item of blueprintTasks) {
               const name = item.subTaskName || item.name || item.title;
               if (!name) continue;
               const days = Number(item.durationDays || 3);
               const endDt = new Date(baseStart.getTime() + days * 86_400_000);
-              await apiClient.post('/subtasks', {
+              const mappedParentId = item.parentSubTaskId ? (idMap.get(item.parentSubTaskId) ?? null) : null;
+              const stRes = await apiClient.post('/subtasks', {
                 taskId: newTaskId,
+                parentSubTaskId: mappedParentId,
                 subTaskName: name,
                 priorityId: Number(item.priorityId || 2),
                 weightageValue: Number(item.weightageValue || 1),
@@ -95,6 +90,9 @@ export default function ProjectModal({ project, clients = [], users = [], onClos
                 endDate: endDt.toISOString(),
                 description: item.description || '',
               });
+              if (item.subTaskId && stRes.data?.subTaskId) {
+                idMap.set(item.subTaskId, stRes.data.subTaskId);
+              }
             }
             toast.success(`Project created & ${blueprintTasks.length} template tasks imported!`);
           } else {
