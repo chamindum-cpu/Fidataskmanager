@@ -21,8 +21,8 @@ public sealed class ProjectsController : ApiControllerBase
     }
 
     [HttpGet("summary")]
-    public async Task<IActionResult> GetSummary(CancellationToken ct) =>
-        Ok(await _projects.GetDashboardSummaryAsync(IsAdmin, CurrentUserId, CurrentUserRole, ct));
+    public async Task<IActionResult> GetSummary([FromQuery] bool includeHidden = false, CancellationToken ct = default) =>
+        Ok(await _projects.GetDashboardSummaryAsync(includeHidden && IsAdmin, CurrentUserId, CurrentUserRole, ct));
 
     [HttpGet]
     public async Task<IActionResult> GetAll(
@@ -30,8 +30,9 @@ public sealed class ProjectsController : ApiControllerBase
         [FromQuery] string? search,
         [FromQuery] int? statusId,
         [FromQuery] int? taskMasterId,
-        CancellationToken ct) =>
-        Ok(await _projects.GetProjectsAsync(clientId, search, statusId, taskMasterId, IsAdmin, CurrentUserId, CurrentUserRole, ct));
+        [FromQuery] bool includeHidden = false,
+        CancellationToken ct = default) =>
+        Ok(await _projects.GetProjectsAsync(clientId, search, statusId, taskMasterId, includeHidden && IsAdmin, CurrentUserId, CurrentUserRole, ct));
 
     [HttpGet("{id:int}")]
     public async Task<IActionResult> GetById(int id, CancellationToken ct)
