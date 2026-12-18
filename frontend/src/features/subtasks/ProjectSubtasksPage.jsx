@@ -1173,6 +1173,7 @@ export default function ProjectSubtasksPage() {
                 <select
                   className="sf-select"
                   value={hierarchyForm.userId}
+                  disabled={Boolean(editingHierarchyUser)}
                   onChange={(e) => setHierarchyForm({ ...hierarchyForm, userId: e.target.value })}
                   required
                 >
@@ -1216,9 +1217,23 @@ export default function ProjectSubtasksPage() {
                 />
                 Can Manage Gantt
               </label>
-              <button type="submit" className="sf-btn sf-btn-primary sf-btn-sm">
-                <Plus size={14} /> Assign Member
-              </button>
+              <div style={{ display: 'flex', gap: 6 }}>
+                <button type="submit" className="sf-btn sf-btn-primary sf-btn-sm">
+                  {editingHierarchyUser ? <><Save size={14} /> Update Member</> : <><Plus size={14} /> Assign Member</>}
+                </button>
+                {editingHierarchyUser && (
+                  <button
+                    type="button"
+                    className="sf-btn sf-btn-secondary sf-btn-sm"
+                    onClick={() => {
+                      setEditingHierarchyUser(null);
+                      setHierarchyForm({ userId: '', hierarchyLevel: 3, roleTitle: 'Team Member', canManageGantt: false });
+                    }}
+                  >
+                    Cancel
+                  </button>
+                )}
+              </div>
             </form>
           )}
 
