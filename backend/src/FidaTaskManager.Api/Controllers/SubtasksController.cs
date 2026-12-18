@@ -36,15 +36,23 @@ public sealed class SubtasksController : ApiControllerBase
 
     [HttpGet("recent-progress")]
     public async Task<IActionResult> GetRecentProgress([FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken ct = default) =>
-        Ok(await _subTasks.GetRecentProgressAsync(page, pageSize, ct));
+        Ok(await _subTasks.GetRecentProgressAsync(page, pageSize, CurrentUserId, CurrentUserRole, ct));
 
     [HttpGet("{id:int}")]
-    public async Task<IActionResult> GetById(int id, CancellationToken ct) =>
-        Ok(await _subTasks.GetByIdAsync(id, ct));
+    public async Task<IActionResult> GetById(int id, CancellationToken ct)
+    {
+        var st = await _subTasks.GetByIdAsync(id, ct);
+        await _projects.EnsureCanAccessProjectAsync(st.TaskId, CurrentUserId, CurrentUserRole, ct);
+        return Ok(st);
+    }
 
     [HttpGet("{id:int}/assignees")]
-    public async Task<IActionResult> GetAssignees(int id, CancellationToken ct) =>
-        Ok(await _subTaskRepo.GetAssigneesAsync(id, ct));
+    public async Task<IActionResult> GetAssignees(int id, CancellationToken ct)
+    {
+        var st = await _subTasks.GetByIdAsync(id, ct);
+        await _projects.EnsureCanAccessProjectAsync(st.TaskId, CurrentUserId, CurrentUserRole, ct);
+        return Ok(await _subTaskRepo.GetAssigneesAsync(id, ct));
+    }
 
     [HttpPost]
     [RequirePermission("subtasks.create")]

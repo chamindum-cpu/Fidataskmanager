@@ -1,4 +1,5 @@
 using FidaTaskManager.Application.DTOs.ClickUp;
+using FidaTaskManager.Application.Services;
 using FidaTaskManager.Domain.Entities;
 using FidaTaskManager.Domain.Exceptions;
 using FidaTaskManager.Domain.Interfaces;
@@ -12,17 +13,24 @@ namespace FidaTaskManager.Api.Controllers;
 public sealed class DocsController : ApiControllerBase
 {
     private readonly IWorkspacePowerRepository _power;
+    private readonly IProjectService _projects;
     private readonly IHtmlSanitizerService _sanitizer;
 
-    public DocsController(IWorkspacePowerRepository power, IHtmlSanitizerService sanitizer)
+    public DocsController(IWorkspacePowerRepository power, IProjectService projects, IHtmlSanitizerService sanitizer)
     {
         _power = power;
+        _projects = projects;
         _sanitizer = sanitizer;
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetAll([FromQuery] int? taskId, CancellationToken ct) =>
-        Ok(await _power.GetDocsAsync(taskId, ct));
+    public async Task<IActionResult> GetAll([FromQuery] int? taskId, CancellationToken ct)
+    {
+        if (taskId.HasValue)
+            await _projects.EnsureCanAccessProjectAsync(taskId.Value, CurrentUserId, CurrentUserRole, ct);
+
+        return Ok(await _power.GetDocsAsync(taskId, CurrentUserId, CurrentUserRole, ct));
+    }
 
     [HttpPost]
     public async Task<IActionResult> Save([FromBody] SaveProjectDocRequest request, CancellationToken ct)

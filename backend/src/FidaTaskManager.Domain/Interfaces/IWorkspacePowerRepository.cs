@@ -10,7 +10,7 @@ public interface IWorkspacePowerRepository
     Task RecordAutomationTriggerAsync(int ruleId, CancellationToken ct = default);
     Task DeleteAutomationRuleAsync(int ruleId, CancellationToken ct = default);
 
-    Task<IReadOnlyList<ProjectDoc>> GetDocsAsync(int? taskId, CancellationToken ct = default);
+    Task<IReadOnlyList<ProjectDoc>> GetDocsAsync(int? taskId, int? viewerUserId = null, string? viewerRole = null, CancellationToken ct = default);
     Task<int> SaveDocAsync(ProjectDoc doc, CancellationToken ct = default);
     Task DeleteDocAsync(int docId, CancellationToken ct = default);
 

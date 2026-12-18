@@ -16,8 +16,8 @@ public sealed class SubTaskRepository : TenantRepositoryBase, ISubTaskRepository
     public Task<IReadOnlyList<SubTask>> GetByAssigneeAsync(int userId, CancellationToken ct = default) =>
         QuerySpAsync<SubTask>("dbo.usp_FidaTM_SubTask_GetByAssignee", new { UserId = userId }, ct);
 
-    public Task<IReadOnlyList<SubTask>> GetRecentProgressAsync(int page, int pageSize, CancellationToken ct = default) =>
-        QuerySpAsync<SubTask>("dbo.usp_FidaTM_SubTask_GetRecentProgress", new { Page = page, PageSize = pageSize }, ct);
+    public Task<IReadOnlyList<SubTask>> GetRecentProgressAsync(int page, int pageSize, int? viewerUserId = null, string? viewerRole = null, CancellationToken ct = default) =>
+        QuerySpAsync<SubTask>("dbo.usp_FidaTM_SubTask_GetRecentProgress", new { Page = page, PageSize = pageSize, ViewerUserId = viewerUserId, ViewerRole = viewerRole }, ct);
 
     public Task<SubTask?> GetByIdAsync(int subTaskId, CancellationToken ct = default) =>
         QuerySingleOrDefaultSpAsync<SubTask>("dbo.usp_FidaTM_SubTask_GetById", new { SubTaskId = subTaskId }, ct);

@@ -32,7 +32,7 @@ public sealed class SubTaskService : ISubTaskService
 
     public Task<IReadOnlyList<SubTask>> GetByTaskIdAsync(int taskId, CancellationToken ct = default) => _subTasks.GetByTaskIdAsync(taskId, ct);
     public Task<IReadOnlyList<SubTask>> GetMySubTasksAsync(int userId, CancellationToken ct = default) => _subTasks.GetByAssigneeAsync(userId, ct);
-    public Task<IReadOnlyList<SubTask>> GetRecentProgressAsync(int page, int pageSize, CancellationToken ct = default) => _subTasks.GetRecentProgressAsync(page, pageSize, ct);
+    public Task<IReadOnlyList<SubTask>> GetRecentProgressAsync(int page, int pageSize, int? viewerUserId = null, string? viewerRole = null, CancellationToken ct = default) => _subTasks.GetRecentProgressAsync(page, pageSize, viewerUserId, viewerRole, ct);
     public async Task<SubTask> GetByIdAsync(int subTaskId, CancellationToken ct = default) => await _subTasks.GetByIdAsync(subTaskId, ct) ?? throw new NotFoundException("SubTask", subTaskId);
 
     public async Task<int> CreateAsync(CreateSubTaskRequest request, int currentUserId, CancellationToken ct = default)

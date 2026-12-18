@@ -7,7 +7,7 @@ public interface ISubTaskService
 {
     Task<IReadOnlyList<SubTask>> GetByTaskIdAsync(int taskId, CancellationToken ct = default);
     Task<IReadOnlyList<SubTask>> GetMySubTasksAsync(int userId, CancellationToken ct = default);
-    Task<IReadOnlyList<SubTask>> GetRecentProgressAsync(int page, int pageSize, CancellationToken ct = default);
+    Task<IReadOnlyList<SubTask>> GetRecentProgressAsync(int page, int pageSize, int? viewerUserId = null, string? viewerRole = null, CancellationToken ct = default);
     Task<SubTask> GetByIdAsync(int subTaskId, CancellationToken ct = default);
     Task<int> CreateAsync(CreateSubTaskRequest request, int currentUserId, CancellationToken ct = default);
     Task UpdateAsync(int subTaskId, UpdateSubTaskRequest request, int currentUserId = 0, CancellationToken ct = default);

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using FidaTaskManager.Application.DTOs.ClickUp;
+using FidaTaskManager.Application.Services;
 using FidaTaskManager.Domain.Entities;
 using FidaTaskManager.Domain.Exceptions;
 using FidaTaskManager.Domain.Interfaces;
@@ -17,6 +18,7 @@ public sealed class SubtaskExtrasController : ApiControllerBase
 
     private readonly ISubTaskExtrasRepository _extras;
     private readonly ISubTaskRepository _subTasks;
+    private readonly IProjectService _projects;
     private readonly ICommentRepository _comments;
     private readonly IUserRepository _users;
     private readonly INotificationRepository _notifications;
@@ -27,6 +29,7 @@ public sealed class SubtaskExtrasController : ApiControllerBase
     public SubtaskExtrasController(
         ISubTaskExtrasRepository extras,
         ISubTaskRepository subTasks,
+        IProjectService projects,
         ICommentRepository comments,
         IUserRepository users,
         INotificationRepository notifications,
@@ -36,6 +39,7 @@ public sealed class SubtaskExtrasController : ApiControllerBase
     {
         _extras = extras;
         _subTasks = subTasks;
+        _projects = projects;
         _comments = comments;
         _users = users;
         _notifications = notifications;
@@ -44,9 +48,18 @@ public sealed class SubtaskExtrasController : ApiControllerBase
         _sanitizer = sanitizer;
     }
 
+    private async Task EnsureSubTaskAccessAsync(int subTaskId, CancellationToken ct)
+    {
+        var st = await _subTasks.GetByIdAsync(subTaskId, ct) ?? throw new NotFoundException("SubTask", subTaskId);
+        await _projects.EnsureCanAccessProjectAsync(st.TaskId, CurrentUserId, CurrentUserRole, ct);
+    }
+
     [HttpGet("{subTaskId:int}/checklists")]
-    public async Task<IActionResult> GetChecklists(int subTaskId, CancellationToken ct) =>
-        Ok(await _extras.GetChecklistsAsync(subTaskId, ct));
+    public async Task<IActionResult> GetChecklists(int subTaskId, CancellationToken ct)
+    {
+        await EnsureSubTaskAccessAsync(subTaskId, ct);
+        return Ok(await _extras.GetChecklistsAsync(subTaskId, ct));
+    }
 
     [HttpPost("{subTaskId:int}/checklists")]
     public async Task<IActionResult> AddChecklist(int subTaskId, [FromBody] AddChecklistRequest request, CancellationToken ct)
@@ -89,12 +102,18 @@ public sealed class SubtaskExtrasController : ApiControllerBase
         Ok(await _extras.GetActivityAsync(taskId, subTaskId, Math.Clamp(take, 1, 200), ct));
 
     [HttpGet("meta/by-project/{taskId:int}")]
-    public async Task<IActionResult> GetMetaByProject(int taskId, CancellationToken ct) =>
-        Ok(await _extras.GetMetaByTaskAsync(taskId, ct));
+    public async Task<IActionResult> GetMetaByProject(int taskId, CancellationToken ct)
+    {
+        await _projects.EnsureCanAccessProjectAsync(taskId, CurrentUserId, CurrentUserRole, ct);
+        return Ok(await _extras.GetMetaByTaskAsync(taskId, ct));
+    }
 
     [HttpGet("{subTaskId:int}/meta")]
-    public async Task<IActionResult> GetMetaBySubTask(int subTaskId, CancellationToken ct) =>
-        Ok(await _extras.GetMetaBySubTaskAsync(subTaskId, ct));
+    public async Task<IActionResult> GetMetaBySubTask(int subTaskId, CancellationToken ct)
+    {
+        await EnsureSubTaskAccessAsync(subTaskId, ct);
+        return Ok(await _extras.GetMetaBySubTaskAsync(subTaskId, ct));
+    }
 
     [HttpPut("{subTaskId:int}/meta")]
     public async Task<IActionResult> UpsertMeta(int subTaskId, [FromBody] UpdateSubTaskMetaRequest request, CancellationToken ct)

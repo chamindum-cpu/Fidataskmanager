@@ -37,8 +37,8 @@ public sealed class WorkspacePowerRepository : TenantRepositoryBase, IWorkspaceP
     public Task DeleteAutomationRuleAsync(int ruleId, CancellationToken ct = default) =>
         ExecuteSpAsync("pm.usp_Automation_Delete", new { RuleId = ruleId }, ct);
 
-    public Task<IReadOnlyList<ProjectDoc>> GetDocsAsync(int? taskId, CancellationToken ct = default) =>
-        QuerySpAsync<ProjectDoc>("pm.usp_Doc_GetAll", new { TaskId = taskId }, ct);
+    public Task<IReadOnlyList<ProjectDoc>> GetDocsAsync(int? taskId, int? viewerUserId = null, string? viewerRole = null, CancellationToken ct = default) =>
+        QuerySpAsync<ProjectDoc>("pm.usp_Doc_GetAll", new { TaskId = taskId, ViewerUserId = viewerUserId, ViewerRole = viewerRole }, ct);
 
     public Task<int> SaveDocAsync(ProjectDoc doc, CancellationToken ct = default) =>
         ExecuteScalarSpAsync<int>("pm.usp_Doc_Save", new

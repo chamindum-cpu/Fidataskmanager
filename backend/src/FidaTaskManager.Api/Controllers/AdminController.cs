@@ -14,6 +14,7 @@ public sealed class AdminController : ApiControllerBase
     public AdminController(IAdminService admin) => _admin = admin;
 
     [HttpGet("task-matrix")]
+    [Authorize(Roles = "SuperAdmin,Admin")]
     public async Task<IActionResult> GetTaskMatrix(
         [FromQuery] DateTime? startDate, [FromQuery] DateTime? endDate,
         [FromQuery] int? taskMasterId, [FromQuery] int? statusId, [FromQuery] int? clientId, CancellationToken ct) =>
