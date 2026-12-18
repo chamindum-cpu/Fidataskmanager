@@ -127,6 +127,8 @@ CREATE PROCEDURE pm.usp_ProjectHierarchy_GetByProject
 AS
 BEGIN
     SET NOCOUNT ON;
+
+    -- 1. Explicit hierarchy entries
     SELECT h.HierarchyId,
            h.TaskId,
            h.UserId,
@@ -140,7 +142,48 @@ BEGIN
     FROM pm.ProjectHierarchy h WITH (NOLOCK)
     INNER JOIN dbo.UserReg u WITH (NOLOCK) ON u.UserRegId = h.UserId
     WHERE h.TaskId = @TaskId
-    ORDER BY h.HierarchyLevel ASC, FullName ASC;
+
+    UNION ALL
+
+    -- 2. Default Project Owner (TaskMasterId) if not explicitly overridden
+    SELECT -t.TaskMasterId AS HierarchyId,
+           t.TaskId,
+           t.TaskMasterId AS UserId,
+           COALESCE(u.UserRegName, u.loginName) AS FullName,
+           u.loginName AS Username,
+           CASE WHEN u.IsSuper = 1 THEN 'SuperAdmin' WHEN u.PermissionLevel = 1 THEN 'Admin' WHEN u.PermissionLevel = 2 THEN 'ProjectMaster' ELSE 'Staff' END AS RoleName,
+           1 AS HierarchyLevel,
+           N'Project Owner (Default)' AS RoleTitle,
+           CAST(1 AS BIT) AS CanManageGantt,
+           COALESCE(t.StartDate, GETUTCDATE()) AS AssignedAt
+    FROM dbo.Task_v2 t WITH (NOLOCK)
+    INNER JOIN dbo.UserReg u WITH (NOLOCK) ON u.UserRegId = t.TaskMasterId
+    WHERE t.TaskId = @TaskId
+      AND NOT EXISTS (SELECT 1 FROM pm.ProjectHierarchy h WITH (NOLOCK) WHERE h.TaskId = @TaskId AND h.UserId = t.TaskMasterId)
+
+    UNION ALL
+
+    -- 3. Default SubTask Assignees on this project if not explicitly in pm.ProjectHierarchy or Owner
+    SELECT DISTINCT
+           -(100000 + sa.UserRegId) AS HierarchyId,
+           @TaskId AS TaskId,
+           sa.UserRegId AS UserId,
+           COALESCE(u.UserRegName, u.loginName) AS FullName,
+           u.loginName AS Username,
+           CASE WHEN u.IsSuper = 1 THEN 'SuperAdmin' WHEN u.PermissionLevel = 1 THEN 'Admin' WHEN u.PermissionLevel = 2 THEN 'ProjectMaster' ELSE 'Staff' END AS RoleName,
+           3 AS HierarchyLevel,
+           N'Assigned Member (Default)' AS RoleTitle,
+           CAST(0 AS BIT) AS CanManageGantt,
+           GETUTCDATE() AS AssignedAt
+    FROM dbo.SubTask_v2 st WITH (NOLOCK)
+    INNER JOIN dbo.SubTask_Assignees sa WITH (NOLOCK) ON sa.SubTaskId = st.SubTaskId
+    INNER JOIN dbo.UserReg u WITH (NOLOCK) ON u.UserRegId = sa.UserRegId
+    INNER JOIN dbo.Task_v2 t WITH (NOLOCK) ON t.TaskId = st.TaskId
+    WHERE st.TaskId = @TaskId
+      AND sa.UserRegId <> t.TaskMasterId
+      AND NOT EXISTS (SELECT 1 FROM pm.ProjectHierarchy h WITH (NOLOCK) WHERE h.TaskId = @TaskId AND h.UserId = sa.UserRegId)
+
+    ORDER BY HierarchyLevel ASC, FullName ASC;
 END;
 GO
 
