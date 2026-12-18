@@ -4,62 +4,62 @@
    FIDA TASK MANAGER — VIBRANT PRODUCTIVITY DESIGN TOKENS
    ========================================================== */
 :root {
-  /* Vibrant Brand & Semantic Palette */
+  /* Vibrant Light & Airy Brand Palette */
   --fida-green: #10B981;
   --fida-blue: #0EA5E9;
   --fida-yellow: #F59E0B;
   --fida-red: #EF4444;
   --fida-dark: #0F172A;
-  --fida-rainbow: linear-gradient(90deg, #4F46E5 0%, #0EA5E9 35%, #10B981 70%, #EC4899 100%);
+  --fida-rainbow: linear-gradient(90deg, #38BDF8 0%, #818CF8 35%, #34D399 70%, #F472B6 100%);
 
-  --brand-primary: #4F46E5;
-  --brand-gradient: linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%);
+  --brand-primary: #0EA5E9;
+  --brand-gradient: linear-gradient(135deg, #38BDF8 0%, #6366F1 100%);
 
   /* Semantic Aliases */
   --blue: #0EA5E9;
   --blue-light: #38BDF8;
   --blue-deep: #0284C7;
-  --blue-glow: rgba(79, 70, 229, 0.16);
-  --indigo: #4F46E5;
-  --violet: #7C3AED;
+  --blue-glow: rgba(14, 165, 233, 0.16);
+  --indigo: #6366F1;
+  --violet: #8B5CF6;
   --emerald: #10B981;
   --amber: #F59E0B;
-  --rose: #EC4899;
+  --rose: #F472B6;
   --red: #EF4444;
   --green: #10B981;
 
-  --bg-page: #EEF2FF;
+  --bg-page: #F8FAFC;
   --bg-card: #FFFFFF;
-  --bg-card-hover: #F8FAFF;
-  --bg-glass: rgba(255, 255, 255, 0.88);
-  --bg-disabled: #F5F7FF;
-  --bg-overlay: rgba(15, 23, 42, 0.54);
+  --bg-card-hover: #F0F9FF;
+  --bg-glass: rgba(255, 255, 255, 0.92);
+  --bg-disabled: #F1F5F9;
+  --bg-overlay: rgba(15, 23, 42, 0.42);
 
   --text-primary: #0F172A;
   --text-secondary: #334155;
   --text-muted: #64748B;
   --placeholder: #94A3B8;
 
-  --border: rgba(79, 70, 229, 0.10);
-  --border-strong: rgba(79, 70, 229, 0.20);
-  --border-focus: #4F46E5;
+  --border: rgba(14, 165, 233, 0.14);
+  --border-strong: rgba(14, 165, 233, 0.25);
+  --border-focus: #38BDF8;
 
-  --bg-hover-blue: rgba(79, 70, 229, 0.06);
-  --bg-active-blue: rgba(79, 70, 229, 0.12);
-  --bg-danger-hover: rgba(239, 68, 68, 0.10);
+  --bg-hover-blue: rgba(56, 189, 248, 0.08);
+  --bg-active-blue: rgba(56, 189, 248, 0.14);
+  --bg-danger-hover: rgba(239, 68, 68, 0.09);
 
-  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
-  --shadow-sm: 0 3px 12px rgba(79, 70, 229, 0.06);
-  --shadow-md: 0 10px 28px rgba(79, 70, 229, 0.10);
-  --shadow-lg: 0 20px 48px rgba(15, 23, 42, 0.16);
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-sm: 0 3px 12px rgba(14, 165, 233, 0.06);
+  --shadow-md: 0 10px 28px rgba(14, 165, 233, 0.09);
+  --shadow-lg: 0 20px 48px rgba(15, 23, 42, 0.12);
 
-  /* Sleek Midnight-Indigo Sidebar for Vibrant Contrast */
-  --sidebar-bg: linear-gradient(180deg, #0F172A 0%, #1E1B4B 100%);
-  --sidebar-border: rgba(255, 255, 255, 0.09);
-  --sidebar-text: rgba(226, 232, 240, 0.72);
-  --sidebar-text-active: #FFFFFF;
-  --sidebar-active: linear-gradient(90deg, rgba(79, 70, 229, 0.45) 0%, rgba(14, 165, 233, 0.22) 100%);
-  --sidebar-hover: rgba(255, 255, 255, 0.08);
+  /* Crisp Light Sky Sidebar */
+  --sidebar-bg: linear-gradient(180deg, #FFFFFF 0%, #F0F9FF 100%);
+  --sidebar-border: rgba(14, 165, 233, 0.14);
+  --sidebar-text: #475569;
+  --sidebar-text-active: #0284C7;
+  --sidebar-active: linear-gradient(90deg, rgba(56, 189, 248, 0.16) 0%, rgba(129, 140, 248, 0.12) 100%);
+  --sidebar-hover: rgba(56, 189, 248, 0.08);
 
   --radius-sm: 8px;
   --radius-md: 12px;
@@ -98,6 +98,13 @@ body.dark-mode {
   --shadow-sm: 0 3px 12px rgba(0, 0, 0, 0.40);
   --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.52);
   --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.65);
+
+  --sidebar-bg: linear-gradient(180deg, #0F172A 0%, #1E1B4B 100%);
+  --sidebar-border: rgba(255, 255, 255, 0.09);
+  --sidebar-text: rgba(226, 232, 240, 0.72);
+  --sidebar-text-active: #FFFFFF;
+  --sidebar-active: linear-gradient(90deg, rgba(79, 70, 229, 0.45) 0%, rgba(14, 165, 233, 0.22) 100%);
+  --sidebar-hover: rgba(255, 255, 255, 0.08);
 
   --sidebar-bg: linear-gradient(180deg, #070A12 0%, #11132B 100%);
   --sidebar-border: rgba(99, 102, 241, 0.16);
