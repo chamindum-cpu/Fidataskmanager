@@ -57,7 +57,6 @@ public sealed class ProjectService : IProjectService
     public async Task UpdateAsync(int taskId, UpdateProjectRequest request, int currentUserId, string currentRole, CancellationToken ct = default)
     {
         var existing = await GetByIdAsync(taskId, ct);
-        EnsureCanModify(existing, currentUserId, currentRole);
 
         existing.TaskName = request.TaskName.Trim();
         existing.TaskMasterId = request.TaskMasterId;

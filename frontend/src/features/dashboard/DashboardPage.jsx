@@ -34,7 +34,8 @@ const priorityIdFromName = (name) => {
 };
 
 export default function DashboardPage() {
-  const { user, isAdmin } = useAuth();
+  const { user, isAdmin, hasPermission } = useAuth();
+  const canEditProjects = isAdmin || hasPermission('projects.edit');
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const qc = useQueryClient();
@@ -121,6 +122,10 @@ export default function DashboardPage() {
   };
 
   const handleQuickProjectPatch = async (project, overrides) => {
+    if (!canEditProjects) {
+      toast.error('You need "Edit Projects" permission (Admin Panel → User Rights) to move or edit projects.');
+      return;
+    }
     try {
       await apiClient.put(`/projects/${project.taskId}`, {
         taskName: project.taskName,
@@ -137,7 +142,7 @@ export default function DashboardPage() {
       toast.success('Project updated.');
       refreshAll();
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Unable to update project.');
+      toast.error(err.response?.data?.message || 'Unable to update project (403 Forbidden — check User Rights).');
     }
   };
 
@@ -218,8 +223,8 @@ export default function DashboardPage() {
     return (
       <div
         key={p.taskId}
-        draggable
-        onDragStart={() => setDragProject(p)}
+        draggable={canEditProjects}
+        onDragStart={() => { if (canEditProjects) setDragProject(p); }}
         onDragEnd={() => { setDragProject(null); setDragOverCol(null); }}
         className="sf-card sf-card-hover"
         style={{
@@ -227,7 +232,7 @@ export default function DashboardPage() {
           display: 'flex',
           flexDirection: 'column',
           gap: 10,
-          cursor: 'grab',
+          cursor: canEditProjects ? 'grab' : 'default',
           opacity: dragProject?.taskId === p.taskId ? 0.55 : 1,
         }}
       >
@@ -482,6 +487,7 @@ export default function DashboardPage() {
                       <select
                         className="sf-select"
                         style={{ padding: '4px 8px', fontSize: 12, minWidth: 105 }}
+                        disabled={!canEditProjects}
                         value={p.priorityId || priorityIdFromName(p.priorityName)}
                         onChange={(e) => handleQuickProjectPatch(p, { priorityId: Number(e.target.value) })}
                       >
@@ -494,6 +500,7 @@ export default function DashboardPage() {
                       <select
                         className="sf-select"
                         style={{ padding: '4px 8px', fontSize: 12, minWidth: 125 }}
+                        disabled={!canEditProjects}
                         value={p.statusId}
                         onChange={(e) => handleQuickProjectPatch(p, { statusId: Number(e.target.value) })}
                       >
