@@ -127,7 +127,14 @@ export default function SubtaskDrawer({ subTaskId, projectId, customStatuses = [
 
   if (!subTaskId) return null;
 
-  const elapsedLive = activeLog ? (Date.now() - new Date(activeLog.startTime).getTime()) / 1000 : 0;
+  const parseUtcMs = (iso) => {
+    if (!iso) return Date.now();
+    const str = String(iso);
+    const hasTz = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(str);
+    return new Date(hasTz ? str : `${str}Z`).getTime();
+  };
+
+  const elapsedLive = activeLog ? Math.max(0, (Date.now() - parseUtcMs(activeLog.startTime)) / 1000) : 0;
   const totalTrackedSec = worklogs.reduce((s, w) => s + (w.durationSeconds || 0), 0) + (activeLog ? elapsedLive : 0);
   const trackedHours = totalTrackedSec / 3600;
   const estHoursNum = Number(estHours || 0);
