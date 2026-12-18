@@ -32,6 +32,9 @@ public static class DependencyInjection
         services.AddOptions<UploadOptions>()
             .Bind(configuration.GetSection(UploadOptions.SectionName));
 
+        services.AddOptions<GoogleCloudStorageOptions>()
+            .Bind(configuration.GetSection(GoogleCloudStorageOptions.SectionName));
+
         // Scoped per-request tenant context & DB factories
         services.AddScoped<ITenantContext, TenantContext>();
         services.AddScoped<SqlConnectionFactory>();
@@ -43,6 +46,12 @@ public static class DependencyInjection
         services.AddSingleton<ITokenService, JwtTokenService>();
         services.AddSingleton<IHtmlSanitizerService, HtmlSanitizerService>();
         services.AddSingleton<IExcelExportService, ExcelExportService>();
+
+        var gcsBucket = configuration[$"{GoogleCloudStorageOptions.SectionName}:BucketName"];
+        if (!string.IsNullOrWhiteSpace(gcsBucket))
+            services.AddSingleton<IFileStorageService, GoogleCloudFileStorageService>();
+        else
+            services.AddSingleton<IFileStorageService, LocalFileStorageService>();
 
         // Repositories
         services.AddScoped<ITenantRepository, TenantRepository>();
