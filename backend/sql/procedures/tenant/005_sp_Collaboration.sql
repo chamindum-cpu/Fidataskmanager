@@ -62,9 +62,12 @@ CREATE PROCEDURE dbo.usp_FidaTM_WorkLog_Start
 AS
 BEGIN
     SET NOCOUNT ON;
-    INSERT INTO dbo.TimeLogs (subTaskId, userId, start, [end], isStopped)
+    DECLARE @TaskId INT;
+    SELECT @TaskId = TaskId FROM dbo.SubTask_v2 WITH (NOLOCK) WHERE SubTaskId = @SubTaskId;
+
+    INSERT INTO dbo.TimeLogs (subTaskId, taskId, userId, start, [end], isStopped)
     OUTPUT INSERTED.id
-    VALUES (@SubTaskId, @UserId, @StartTime, COALESCE(@EndTime, @StartTime), 0);
+    VALUES (@SubTaskId, @TaskId, @UserId, @StartTime, COALESCE(@EndTime, @StartTime), 0);
 END;
 GO
 
