@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import * as signalR from '@microsoft/signalr';
 import toast from 'react-hot-toast';
 import { useAuth } from './AuthContext';
@@ -9,9 +9,11 @@ const SignalRContext = createContext(null);
 export function SignalRProvider({ children }) {
   const { isAuthenticated, accessToken, clientCode } = useAuth();
   const [notifications, setNotifications] = useState([]);
+  const tokenRef = useRef(accessToken);
+  tokenRef.current = accessToken;
 
   const loadNotifications = async () => {
-    if (!isAuthenticated) return;
+    if (!isAuthenticated || !tokenRef.current) return;
     try {
       const { data } = await apiClient.get('/notifications');
       setNotifications(data || []);
@@ -21,34 +23,48 @@ export function SignalRProvider({ children }) {
   };
 
   useEffect(() => {
-    if (!isAuthenticated || !accessToken) {
+    if (!isAuthenticated || !tokenRef.current || !clientCode) {
       setNotifications([]);
       return;
     }
 
-    loadNotifications();
+    let cancelled = false;
+    let connection = null;
 
-    const hubUrl = import.meta.env.VITE_HUB_URL || '/hubs/notifications';
-    const connection = new signalR.HubConnectionBuilder()
-      .withUrl(`${hubUrl}?clientCode=${encodeURIComponent(clientCode)}`, {
-        accessTokenFactory: () => accessToken,
-      })
-      .withAutomaticReconnect()
-      .build();
+    // Slight debounce prevents React 18 StrictMode double-mount from starting
+    // and immediately aborting a duplicate /negotiate handshake.
+    const startTimer = setTimeout(() => {
+      if (cancelled) return;
 
-    connection.on('ReceiveNotification', (note) => {
-      setNotifications((prev) => [note, ...prev]);
-      toast(note.title || 'New notification', { icon: '🔔' });
-    });
+      loadNotifications();
 
-    connection.start().catch(() => {
-      // Graceful fallback if SignalR hub is offline
-    });
+      const hubUrl = import.meta.env.VITE_HUB_URL || '/hubs/notifications';
+      connection = new signalR.HubConnectionBuilder()
+        .withUrl(`${hubUrl}?clientCode=${encodeURIComponent(clientCode)}`, {
+          accessTokenFactory: () => tokenRef.current || '',
+        })
+        .withAutomaticReconnect()
+        .configureLogging(signalR.LogLevel.None)
+        .build();
+
+      connection.on('ReceiveNotification', (note) => {
+        setNotifications((prev) => [note, ...prev]);
+        toast(note.title || 'New notification', { icon: '🔔' });
+      });
+
+      connection.start().catch(() => {
+        // Graceful fallback if SignalR hub is temporarily unreachable
+      });
+    }, 80);
 
     return () => {
-      connection.stop();
+      cancelled = true;
+      clearTimeout(startTimer);
+      if (connection && connection.state !== signalR.HubConnectionState.Disconnected) {
+        connection.stop().catch(() => {});
+      }
     };
-  }, [isAuthenticated, accessToken, clientCode]);
+  }, [isAuthenticated, clientCode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const markAsRead = async (id) => {
     await apiClient.patch(`/notifications/${id}/read`);
