@@ -12,6 +12,9 @@ import SchedulePage from './features/schedule/SchedulePage';
 import TemplatesPage from './features/templates/TemplatesPage';
 import AdminPage from './features/admin/AdminPage';
 import ProfilePage from './features/profile/ProfilePage';
+import WorkloadPage from './features/workload/WorkloadPage';
+import DocsWikiPage from './features/docs/DocsWikiPage';
+import AutomationsPage from './features/automations/AutomationsPage';
 
 function ProtectedRoute({ children }) {
   const { isAuthenticated } = useAuth();
@@ -37,6 +40,9 @@ export default function App() {
           <Route path="projects/:projectId/gantt" element={<GanttPage />} />
           <Route path="subtasks/:subTaskId" element={<SubtaskDetailPage />} />
           <Route path="my-tasks" element={<MyTasksPage />} />
+          <Route path="workload" element={<WorkloadPage />} />
+          <Route path="docs" element={<DocsWikiPage />} />
+          <Route path="automations" element={<AutomationsPage />} />
           <Route path="schedule" element={<SchedulePage />} />
           <Route path="todos" element={<TodosPage />} />
           <Route path="templates" element={<TemplatesPage />} />

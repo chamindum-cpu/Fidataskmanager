@@ -10,8 +10,8 @@ public interface ISubTaskService
     Task<IReadOnlyList<SubTask>> GetRecentProgressAsync(int page, int pageSize, CancellationToken ct = default);
     Task<SubTask> GetByIdAsync(int subTaskId, CancellationToken ct = default);
     Task<int> CreateAsync(CreateSubTaskRequest request, int currentUserId, CancellationToken ct = default);
-    Task UpdateAsync(int subTaskId, UpdateSubTaskRequest request, CancellationToken ct = default);
-    Task UpdateProgressAsync(int subTaskId, int percentage, CancellationToken ct = default);
+    Task UpdateAsync(int subTaskId, UpdateSubTaskRequest request, int currentUserId = 0, CancellationToken ct = default);
+    Task UpdateProgressAsync(int subTaskId, int percentage, int currentUserId = 0, CancellationToken ct = default);
     Task UpdateScheduleAsync(int subTaskId, UpdateSubTaskScheduleRequest request, CancellationToken ct = default);
     Task ReplaceAssigneesAsync(int subTaskId, IReadOnlyCollection<int> userIds, int currentUserId, CancellationToken ct = default);
     Task ReplaceDependenciesAsync(int subTaskId, IReadOnlyCollection<int> dependsOnIds, CancellationToken ct = default);

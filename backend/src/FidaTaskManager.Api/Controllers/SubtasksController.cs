@@ -57,7 +57,7 @@ public sealed class SubtasksController : ApiControllerBase
     [RequirePermission("subtasks.edit")]
     public async Task<IActionResult> Update(int id, [FromBody] UpdateSubTaskRequest request, CancellationToken ct)
     {
-        await _subTasks.UpdateAsync(id, request, ct);
+        await _subTasks.UpdateAsync(id, request, CurrentUserId, ct);
         return NoContent();
     }
 
@@ -65,7 +65,7 @@ public sealed class SubtasksController : ApiControllerBase
     [RequirePermission("subtasks.progress")]
     public async Task<IActionResult> UpdateProgress(int id, [FromBody] UpdateProgressRequest request, CancellationToken ct)
     {
-        await _subTasks.UpdateProgressAsync(id, request.CompletionPercentage, ct);
+        await _subTasks.UpdateProgressAsync(id, request.CompletionPercentage, CurrentUserId, ct);
         return NoContent();
     }
 

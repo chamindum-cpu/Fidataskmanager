@@ -3,6 +3,7 @@ import { Outlet } from 'react-router-dom';
 import { MessageSquare, Moon, Sun, X } from 'lucide-react';
 import Sidebar from './Sidebar';
 import NavBar from './NavBar';
+import CommandPalette from '../common/CommandPalette';
 import { useTheme } from '../../context/ThemeContext';
 import './Layout.css';
 
@@ -31,6 +32,7 @@ export default function Layout() {
           <Outlet />
         </main>
       </div>
+      <CommandPalette />
 
       {/* Floating Action Buttons (AI Assistant & Theme Switcher — FIDA CRM Colors) */}
       <div className="sf-fab-stack">

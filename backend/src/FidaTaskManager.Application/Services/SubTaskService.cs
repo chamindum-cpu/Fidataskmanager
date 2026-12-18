@@ -12,14 +12,22 @@ public sealed class SubTaskService : ISubTaskService
     private readonly IRealtimeNotifier _realtime;
     private readonly ITenantContext _tenant;
     private readonly IHtmlSanitizerService _sanitizer;
+    private readonly IAutomationEngine _automations;
 
-    public SubTaskService(ISubTaskRepository subTasks, INotificationRepository notifications, IRealtimeNotifier realtime, ITenantContext tenant, IHtmlSanitizerService sanitizer)
+    public SubTaskService(
+        ISubTaskRepository subTasks,
+        INotificationRepository notifications,
+        IRealtimeNotifier realtime,
+        ITenantContext tenant,
+        IHtmlSanitizerService sanitizer,
+        IAutomationEngine automations)
     {
         _subTasks = subTasks;
         _notifications = notifications;
         _realtime = realtime;
         _tenant = tenant;
         _sanitizer = sanitizer;
+        _automations = automations;
     }
 
     public Task<IReadOnlyList<SubTask>> GetByTaskIdAsync(int taskId, CancellationToken ct = default) => _subTasks.GetByTaskIdAsync(taskId, ct);
@@ -50,12 +58,21 @@ public sealed class SubTaskService : ISubTaskService
 
         if (request.AssigneeIds is { Count: > 0 }) await ReplaceAssigneesAsync(id, request.AssigneeIds, currentUserId, ct);
         if (request.DependencyIds is { Count: > 0 }) await _subTasks.ReplaceDependenciesAsync(id, request.DependencyIds, ct);
+
+        var created = await _subTasks.GetByIdAsync(id, ct);
+        if (created is not null)
+        {
+            await _automations.OnSubTaskCreatedAsync(created, currentUserId, ct);
+        }
         return id;
     }
 
-    public async Task UpdateAsync(int subTaskId, UpdateSubTaskRequest request, CancellationToken ct = default)
+    public async Task UpdateAsync(int subTaskId, UpdateSubTaskRequest request, int currentUserId = 0, CancellationToken ct = default)
     {
         var existing = await GetByIdAsync(subTaskId, ct);
+        var wasComplete = existing.IsComplete || existing.CompletionPercentage >= 100;
+        var prevPct = existing.CompletionPercentage;
+
         existing.SubTaskName = request.SubTaskName.Trim();
         existing.PriorityId = request.PriorityId;
         existing.DeveloperPriorityId = request.DeveloperPriorityId;
@@ -75,13 +92,23 @@ public sealed class SubTaskService : ISubTaskService
         existing.RichDescription = _sanitizer.Sanitize(request.RichDescription);
 
         await _subTasks.UpdateAsync(existing, ct);
+
+        var newlyCompleted = !wasComplete && existing.IsComplete;
+        if (newlyCompleted || existing.CompletionPercentage != prevPct)
+        {
+            await _automations.OnSubTaskProgressChangedAsync(existing, newlyCompleted, currentUserId, ct);
+        }
     }
 
-    public async Task UpdateProgressAsync(int subTaskId, int percentage, CancellationToken ct = default)
+    public async Task UpdateProgressAsync(int subTaskId, int percentage, int currentUserId = 0, CancellationToken ct = default)
     {
         var existing = await GetByIdAsync(subTaskId, ct);
+        var wasComplete = existing.IsComplete || existing.CompletionPercentage >= 100;
         existing.ApplyProgress(percentage);
         await _subTasks.UpdateProgressAsync(subTaskId, existing.CompletionPercentage, existing.IsComplete, existing.StatusId, existing.ActualStartDate, existing.ActualEndDate, ct);
+
+        var newlyCompleted = !wasComplete && existing.IsComplete;
+        await _automations.OnSubTaskProgressChangedAsync(existing, newlyCompleted, currentUserId, ct);
     }
 
     public async Task UpdateScheduleAsync(int subTaskId, UpdateSubTaskScheduleRequest request, CancellationToken ct = default)

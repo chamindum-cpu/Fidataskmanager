@@ -60,6 +60,9 @@ public static class DependencyInjection
         services.AddScoped<INotificationRepository, NotificationRepository>();
         services.AddScoped<IAuditLogRepository, AuditLogRepository>();
         services.AddScoped<IPermissionRepository, PermissionRepository>();
+        services.AddScoped<ISubTaskExtrasRepository, SubTaskExtrasRepository>();
+        services.AddScoped<ICustomizationRepository, CustomizationRepository>();
+        services.AddScoped<IWorkspacePowerRepository, WorkspacePowerRepository>();
 
         return services;
     }

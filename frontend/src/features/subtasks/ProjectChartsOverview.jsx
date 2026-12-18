@@ -1,6 +1,6 @@
-import { BarChart3, PieChart, Activity, AlertCircle } from 'lucide-react';
+import { BarChart3, PieChart, Activity, AlertCircle, Clock, Flame } from 'lucide-react';
 
-export default function ProjectChartsOverview({ subtasks = [] }) {
+export default function ProjectChartsOverview({ subtasks = [], metaList = [], showAgileCharts = false }) {
   const now = new Date();
   const nextWeek = new Date(now.getTime() + 7 * 86_400_000);
 
@@ -21,10 +21,10 @@ export default function ProjectChartsOverview({ subtasks = [] }) {
     ? Math.round(subtasks.reduce((acc, s) => acc + Number(s.weightageValue || 1) * (s.completionPercentage || 0), 0) / totalWeight)
     : 0;
 
-  // Priority breakdown
-  const high = subtasks.filter((s) => s.priorityId === 3).length;
-  const medium = subtasks.filter((s) => s.priorityId === 2 || !s.priorityId).length;
-  const low = subtasks.filter((s) => s.priorityId === 1).length;
+  // Priority breakdown (1=High or 3=High depending on legacy seed, check priorityName first)
+  const high = subtasks.filter((s) => (s.priorityName || '').toLowerCase().includes('high') || s.priorityId === 1).length;
+  const low = subtasks.filter((s) => (s.priorityName || '').toLowerCase().includes('low') || s.priorityId === 3).length;
+  const medium = Math.max(0, total - high - low);
 
   // Donut SVG math
   const radius = 52;
@@ -39,6 +39,37 @@ export default function ProjectChartsOverview({ subtasks = [] }) {
     { label: 'Overdue', value: overdue, color: '#E34422' },
   ];
   const maxCol = Math.max(1, ...scheduleCols.map((c) => c.value));
+
+  // Agile Sprint Points & Time Estimates vs Tracked
+  const metaMap = new Map(metaList.map((m) => [m.subTaskId, m]));
+  let totalEstHours = 0;
+  let totalTrackedHours = 0;
+  let totalSprintPts = 0;
+  let completedSprintPts = 0;
+  const sprintBuckets = {};
+
+  subtasks.forEach((s) => {
+    const m = metaMap.get(s.subTaskId);
+    if (!m) return;
+    const est = Number(m.estimatedHours || 0);
+    const trk = Number(m.trackedSeconds || 0) / 3600;
+    const pts = Number(m.sprintPoints || 0);
+    const isDone = s.isComplete || s.completionPercentage >= 100;
+
+    totalEstHours += est;
+    totalTrackedHours += trk;
+    totalSprintPts += pts;
+    if (isDone) completedSprintPts += pts;
+
+    if (m.sprintName) {
+      if (!sprintBuckets[m.sprintName]) sprintBuckets[m.sprintName] = { total: 0, done: 0 };
+      sprintBuckets[m.sprintName].total += pts || 1;
+      if (isDone) sprintBuckets[m.sprintName].done += pts || 1;
+    }
+  });
+
+  const remainingPts = Math.max(0, totalSprintPts - completedSprintPts);
+  const sprintEntries = Object.entries(sprintBuckets);
 
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: 16 }}>
@@ -165,6 +196,95 @@ export default function ProjectChartsOverview({ subtasks = [] }) {
           })}
         </div>
       </div>
+
+      {/* Chart 4: Time Estimated vs. Time Tracked */}
+      {(showAgileCharts || totalEstHours > 0 || totalTrackedHours > 0) && (
+        <div className="sf-card" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, fontSize: 13.5 }}>
+              <Clock size={16} color="#18A5DD" /> Time Estimate vs. Logged
+            </div>
+            {totalEstHours > 0 && totalTrackedHours > totalEstHours ? (
+              <span className="sf-badge badge-high">Over Budget</span>
+            ) : (
+              <span className="sf-badge badge-progress">{totalTrackedHours.toFixed(1)}h Logged</span>
+            )}
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 4 }}>
+                <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>Estimated Budget</span>
+                <strong>{totalEstHours.toFixed(1)} hrs</strong>
+              </div>
+              <div style={{ height: 9, borderRadius: 99, background: 'var(--bg-disabled)', overflow: 'hidden' }}>
+                <div style={{ width: '100%', height: '100%', background: '#18A5DD' }} />
+              </div>
+            </div>
+            <div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 4 }}>
+                <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>Actual Tracked Time</span>
+                <strong>{totalTrackedHours.toFixed(2)} hrs</strong>
+              </div>
+              <div style={{ height: 9, borderRadius: 99, background: 'var(--bg-disabled)', overflow: 'hidden' }}>
+                <div
+                  style={{
+                    width: `${totalEstHours > 0 ? Math.min(100, Math.round((totalTrackedHours / totalEstHours) * 100)) : (totalTrackedHours > 0 ? 100 : 0)}%`,
+                    height: '100%',
+                    background: totalEstHours > 0 && totalTrackedHours > totalEstHours ? '#E34422' : '#71BD43',
+                  }}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Chart 5: Agile Sprint Points & Burndown Velocity */}
+      {(showAgileCharts || totalSprintPts > 0) && (
+        <div className="sf-card" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, fontSize: 13.5 }}>
+              <Flame size={16} color="#E34422" /> Sprint Points &amp; Burndown
+            </div>
+            <span className="sf-badge badge-done">{completedSprintPts} / {totalSprintPts} pts</span>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, textAlign: 'center' }}>
+            <div style={{ padding: 8, borderRadius: 10, background: 'var(--bg-disabled)' }}>
+              <div style={{ fontSize: 16, fontWeight: 800 }}>{totalSprintPts}</div>
+              <div style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>Committed</div>
+            </div>
+            <div style={{ padding: 8, borderRadius: 10, background: 'rgba(113,189,67,0.12)' }}>
+              <div style={{ fontSize: 16, fontWeight: 800, color: '#71BD43' }}>{completedSprintPts}</div>
+              <div style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>Burned</div>
+            </div>
+            <div style={{ padding: 8, borderRadius: 10, background: 'rgba(245,197,24,0.14)' }}>
+              <div style={{ fontSize: 16, fontWeight: 800, color: '#D97706' }}>{remainingPts}</div>
+              <div style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>Remaining</div>
+            </div>
+          </div>
+
+          {sprintEntries.length > 0 && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              {sprintEntries.slice(0, 3).map(([sName, b]) => {
+                const pct = b.total ? Math.round((b.done / b.total) * 100) : 0;
+                return (
+                  <div key={sName} style={{ fontSize: 11.5 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 2 }}>
+                      <span style={{ fontWeight: 600 }}>{sName}</span>
+                      <span>{b.done}/{b.total} pts ({pct}%)</span>
+                    </div>
+                    <div style={{ height: 6, borderRadius: 99, background: 'var(--bg-disabled)', overflow: 'hidden' }}>
+                      <div style={{ width: `${pct}%`, height: '100%', background: '#71BD43' }} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
