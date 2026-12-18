@@ -415,14 +415,14 @@ export default function ProjectSubtasksPage() {
     });
     const roots = subtasks.filter((s) => !s.parentSubTaskId || !subtasks.some((p) => p.subTaskId === s.parentSubTaskId));
     const ordered = [];
-    const appendNode = (node) => {
-      ordered.push(node);
+    const appendNode = (node, wbs, depth) => {
+      ordered.push({ ...node, _wbs: wbs, _depth: depth });
       const kids = map.get(node.subTaskId) || [];
       if (kids.length > 0 && !collapsedParents.has(node.subTaskId)) {
-        kids.forEach(appendNode);
+        kids.forEach((child, childIdx) => appendNode(child, `${wbs}.${childIdx + 1}`, depth + 1));
       }
     };
-    roots.forEach(appendNode);
+    roots.forEach((root, rootIdx) => appendNode(root, `${rootIdx + 1}`, 0));
     return { visibleSubtasks: ordered, childrenCountMap: map };
   }, [subtasks, collapsedParents]);
 
@@ -648,12 +648,21 @@ export default function ProjectSubtasksPage() {
                         </td>
                       )}
                       <td>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
                           {canManageProject && <GripVertical size={13} style={{ color: 'var(--text-muted)', cursor: 'grab' }} />}
-                          <span>{st.parentSubTaskId ? `↳ ${idx + 1}` : idx + 1}</span>
+                          <span
+                            style={{
+                              fontWeight: 700,
+                              fontSize: 12,
+                              color: st._depth > 0 ? '#18A5DD' : 'var(--text-primary)',
+                              fontVariantNumeric: 'tabular-nums',
+                            }}
+                          >
+                            {st._wbs}
+                          </span>
                         </div>
                       </td>
-                      <td style={{ paddingLeft: st.parentSubTaskId ? 28 : 12 }}>
+                      <td style={{ paddingLeft: 12 + (st._depth || 0) * 20 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                           {childCount > 0 && (
                             <button
