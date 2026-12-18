@@ -23,6 +23,7 @@ import DOMPurify from 'dompurify';
 import toast from 'react-hot-toast';
 import { apiClient } from '../../api/axiosClient';
 import { useAuth } from '../../context/AuthContext';
+import MentionTextarea from '../../components/common/MentionTextarea';
 
 const EMOJIS = ['👍', '🎉', '🚀', '❤️', '👀'];
 
@@ -751,12 +752,12 @@ export default function SubtaskDrawer({ subTaskId, projectId, customStatuses = [
                   </div>
                 )}
 
-                <textarea
-                  className="sf-textarea"
-                  rows={3}
-                  placeholder="Write a comment... Type @username or click a teammate below to notify them"
+                <MentionTextarea
                   value={commentBody}
-                  onChange={(e) => setCommentBody(e.target.value)}
+                  onChange={setCommentBody}
+                  users={users}
+                  rows={3}
+                  placeholder="Write a comment... Type @ to search & mention a teammate"
                 />
 
                 {users.length > 0 && (

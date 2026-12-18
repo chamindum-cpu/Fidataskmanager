@@ -5,6 +5,7 @@ import { ArrowLeft, Play, Square, Send, Flag, Save } from 'lucide-react';
 import DOMPurify from 'dompurify';
 import toast from 'react-hot-toast';
 import { apiClient } from '../../api/axiosClient';
+import MentionTextarea from '../../components/common/MentionTextarea';
 
 const fmtSec = (sec) => {
   const s = Math.max(0, Math.floor(sec || 0));
@@ -43,6 +44,17 @@ export default function SubtaskDetailPage() {
     queryKey: ['milestones', st?.taskId],
     enabled: Boolean(st?.taskId),
     queryFn: async () => (await apiClient.get(`/milestones/project/${st.taskId}`)).data,
+  });
+
+  const { data: users = [] } = useQuery({
+    queryKey: ['assignable-users'],
+    queryFn: async () => {
+      try {
+        return (await apiClient.get('/admin/users')).data;
+      } catch {
+        return [];
+      }
+    },
   });
 
   const activeLog = worklogs.find((w) => !w.endTime);
@@ -181,7 +193,13 @@ export default function SubtaskDetailPage() {
       {tab === 'activity' && (
         <div className="sf-card" style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 16 }}>
           <form onSubmit={handleComment} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <textarea className="sf-textarea" rows={3} placeholder="Write a comment..." value={commentText} onChange={(e) => setCommentText(e.target.value)} />
+            <MentionTextarea
+              value={commentText}
+              onChange={setCommentText}
+              users={users}
+              rows={3}
+              placeholder="Write a comment... Type @ to search & mention a teammate"
+            />
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5 }}>
                 <input type="checkbox" checked={isClientComment} onChange={(e) => setIsClientComment(e.target.checked)} />
