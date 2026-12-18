@@ -38,7 +38,8 @@
 
 .sf-sidebar.collapsed .sf-sidebar-brand {
   justify-content: center;
-  padding: 0 8px;
+  padding: 0 6px;
+  gap: 4px;
 }
 
 .sf-brand-left {
@@ -48,8 +49,10 @@
   min-width: 0;
 }
 
-.sf-sidebar.collapsed .sf-brand-left {
-  display: none;
+.sf-sidebar.collapsed .sf-brand-logo {
+  width: 28px;
+  height: 28px;
+  padding: 3px;
 }
 
 .sf-brand-logo {
