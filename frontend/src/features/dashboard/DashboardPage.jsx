@@ -358,14 +358,8 @@ export default function DashboardPage() {
       {/* Toolbar: Tabs + Filters + Save View */}
       <div className="sf-card toolbar-row">
         <div className="tabs-scroll">
-          <button className={`sf-btn sf-btn-sm ${view === 'card' ? 'sf-btn-primary' : 'sf-btn-secondary'}`} onClick={() => setView('card')}>
+          <button className="sf-btn sf-btn-sm sf-btn-primary" onClick={() => setView('card')}>
             <LayoutGrid size={14} /> Board
-          </button>
-          <button className={`sf-btn sf-btn-sm ${view === 'list' ? 'sf-btn-primary' : 'sf-btn-secondary'}`} onClick={() => setView('list')}>
-            <List size={14} /> List (Inline Edit)
-          </button>
-          <button className={`sf-btn sf-btn-sm ${view === 'progress' ? 'sf-btn-primary' : 'sf-btn-secondary'}`} onClick={() => setView('progress')}>
-            <Activity size={14} /> Live Activity
           </button>
         </div>
 
