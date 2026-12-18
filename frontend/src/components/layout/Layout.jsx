@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import NavBar from './NavBar';
+import MobileBottomNav from './MobileBottomNav';
 import CommandPalette from '../common/CommandPalette';
 import './Layout.css';
 
@@ -27,6 +28,10 @@ export default function Layout() {
           <Outlet />
         </main>
       </div>
+      <MobileBottomNav
+        mobileOpen={mobileOpen}
+        onOpenMenu={() => setMobileOpen((v) => !v)}
+      />
       <CommandPalette />
     </div>
   );
