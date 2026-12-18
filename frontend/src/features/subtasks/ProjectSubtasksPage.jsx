@@ -29,12 +29,14 @@ import {
   GripVertical,
   Users,
   ShieldAlert,
+  Layers,
 } from 'lucide-react';
 import DOMPurify from 'dompurify';
 import toast from 'react-hot-toast';
 import { apiClient } from '../../api/axiosClient';
 import { useAuth } from '../../context/AuthContext';
 import { useConfirm } from '../../context/ConfirmContext';
+import { parseTemplateTasks } from '../../utils/templateParser';
 import ProjectChartsOverview from './ProjectChartsOverview';
 import AddSubTaskModal from './AddSubTaskModal';
 import SubtaskDrawer from './SubtaskDrawer';
@@ -58,6 +60,9 @@ export default function ProjectSubtasksPage() {
   const [editingHierarchyUser, setEditingHierarchyUser] = useState(null);
   const [collapsedParents, setCollapsedParents] = useState(() => new Set());
   const [dragRowId, setDragRowId] = useState(null);
+  const [showImportTpl, setShowImportTpl] = useState(false);
+  const [importTplId, setImportTplId] = useState('');
+  const [importingTpl, setImportingTpl] = useState(false);
   const [showAdd, setShowAdd] = useState(false);
   const [parentId, setParentId] = useState(null);
   const [drawerSubTaskId, setDrawerSubTaskId] = useState(null);
@@ -132,6 +137,12 @@ export default function ProjectSubtasksPage() {
     queryKey: ['project-hierarchy', projectId],
     enabled: activeView === 'hierarchy',
     queryFn: async () => (await apiClient.get(`/projects/${projectId}/hierarchy`)).data,
+  });
+
+  const { data: templates = [] } = useQuery({
+    queryKey: ['project-import-templates'],
+    enabled: showImportTpl,
+    queryFn: async () => (await apiClient.get('/templates')).data,
   });
 
   const { data: subtasks = [], isLoading } = useQuery({
@@ -483,6 +494,50 @@ export default function ProjectSubtasksPage() {
     }
   };
 
+  const handleImportTemplate = async (e) => {
+    e.preventDefault();
+    const tpl = templates.find((t) => String(t.templateId) === String(importTplId));
+    if (!tpl) return;
+    const blueprint = parseTemplateTasks(tpl.structureJson);
+    if (blueprint.length === 0) {
+      toast.error('Selected template has no blueprint tasks.');
+      return;
+    }
+    setImportingTpl(true);
+    try {
+      const baseStart = new Date();
+      const idMap = new Map();
+      for (const item of blueprint) {
+        const name = item.subTaskName || item.name || item.title;
+        if (!name) continue;
+        const days = Number(item.durationDays || 3);
+        const endDt = new Date(baseStart.getTime() + days * 86_400_000);
+        const mappedParentId = item.parentSubTaskId ? (idMap.get(item.parentSubTaskId) ?? null) : null;
+        const stRes = await apiClient.post('/subtasks', {
+          taskId: Number(projectId),
+          parentSubTaskId: mappedParentId,
+          subTaskName: name,
+          priorityId: Number(item.priorityId || 2),
+          weightageValue: Number(item.weightageValue || 1),
+          startDate: baseStart.toISOString(),
+          endDate: endDt.toISOString(),
+          description: item.description || '',
+        });
+        if (item.subTaskId && stRes.data?.subTaskId) {
+          idMap.set(item.subTaskId, stRes.data.subTaskId);
+        }
+      }
+      toast.success(`Imported ${blueprint.length} tasks from "${tpl.templateName}"!`);
+      setShowImportTpl(false);
+      setImportTplId('');
+      refresh();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to import template tasks.');
+    } finally {
+      setImportingTpl(false);
+    }
+  };
+
   if (projectError?.response?.status === 403) {
     return (
       <div className="sf-card" style={{ padding: 40, textAlign: 'center', maxWidth: 520, margin: '40px auto' }}>
@@ -517,9 +572,14 @@ export default function ProjectSubtasksPage() {
             <Download size={14} /> Export CSV
           </button>
           {canManageProject && (
-            <button className="sf-btn sf-btn-primary sf-btn-sm" onClick={() => { setParentId(null); setShowAdd(true); }}>
-              <Plus size={15} /> Add Sub Task
-            </button>
+            <>
+              <button className="sf-btn sf-btn-secondary sf-btn-sm" onClick={() => setShowImportTpl(true)}>
+                <Layers size={14} /> Import Template
+              </button>
+              <button className="sf-btn sf-btn-primary sf-btn-sm" onClick={() => { setParentId(null); setShowAdd(true); }}>
+                <Plus size={15} /> Add Sub Task
+              </button>
+            </>
           )}
         </div>
       </div>
@@ -1458,6 +1518,61 @@ export default function ProjectSubtasksPage() {
           onClose={closeDrawer}
           onUpdated={refresh}
         />
+      )}
+
+      {showImportTpl && (
+        <div className="sf-modal-overlay" onClick={() => setShowImportTpl(false)}>
+          <form
+            onSubmit={handleImportTemplate}
+            className="sf-card"
+            style={{ width: '100%', maxWidth: 460, padding: 22, display: 'flex', flexDirection: 'column', gap: 14 }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <h3 style={{ fontSize: 16.5, fontWeight: 800 }}>Import Tasks from Template</h3>
+              <button type="button" className="sf-icon-btn" onClick={() => setShowImportTpl(false)}><X size={15} /></button>
+            </div>
+            <div>
+              <label className="sf-label">Select Template *</label>
+              <select
+                className="sf-select"
+                value={importTplId}
+                onChange={(e) => setImportTplId(e.target.value)}
+                required
+              >
+                <option value="">-- Choose a Template --</option>
+                {templates.map((t) => {
+                  const count = parseTemplateTasks(t.structureJson).length;
+                  return (
+                    <option key={t.templateId} value={t.templateId}>
+                      {t.templateName} ({t.section} · {count} tasks)
+                    </option>
+                  );
+                })}
+              </select>
+            </div>
+            {importTplId && (() => {
+              const sel = templates.find((t) => String(t.templateId) === String(importTplId));
+              const preview = parseTemplateTasks(sel?.structureJson);
+              return (
+                <div style={{ maxHeight: 170, overflowY: 'auto', padding: 10, borderRadius: 10, background: 'var(--bg-disabled)', border: '1px solid var(--border)', fontSize: 12 }}>
+                  <div style={{ fontWeight: 700, marginBottom: 6 }}>Tasks to import ({preview.length}):</div>
+                  {preview.map((item, i) => (
+                    <div key={i} style={{ paddingLeft: item.parentSubTaskId ? 16 : 0, color: 'var(--text-secondary)' }}>
+                      {item.parentSubTaskId ? '↳ ' : `${i + 1}. `}{item.subTaskName}
+                    </div>
+                  ))}
+                </div>
+              );
+            })()}
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+              <button type="button" className="sf-btn sf-btn-secondary sf-btn-sm" onClick={() => setShowImportTpl(false)}>Cancel</button>
+              <button type="submit" className="sf-btn sf-btn-primary sf-btn-sm" disabled={importingTpl}>
+                {importingTpl ? 'Importing...' : 'Import Tasks'}
+              </button>
+            </div>
+          </form>
+        </div>
       )}
 
       {showAdd && (

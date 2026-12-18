@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Layers, Plus, Trash2, Edit3, X } from 'lucide-react';
+import { Layers, Plus, Trash2, Edit3, FolderInput, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { apiClient } from '../../api/axiosClient';
 import { useConfirm } from '../../context/ConfirmContext';
@@ -14,10 +14,17 @@ export default function TemplatesPage() {
   const [form, setForm] = useState({ templateName: '', section: 'General', timeRange: '30 Days', description: '' });
   const [templateTasks, setTemplateTasks] = useState([]);
   const [newTaskName, setNewTaskName] = useState('');
+  const [importProjectId, setImportProjectId] = useState('');
 
   const { data: templates = [] } = useQuery({
     queryKey: ['templates'],
     queryFn: async () => (await apiClient.get('/templates')).data,
+  });
+
+  const { data: projects = [] } = useQuery({
+    queryKey: ['templates-projects-lookup'],
+    enabled: showModal,
+    queryFn: async () => (await apiClient.get('/projects')).data,
   });
 
   const openCreate = () => {
@@ -25,6 +32,7 @@ export default function TemplatesPage() {
     setForm({ templateName: '', section: 'General', timeRange: '30 Days', description: '' });
     setTemplateTasks([]);
     setNewTaskName('');
+    setImportProjectId('');
     setShowModal(true);
   };
 
@@ -38,6 +46,7 @@ export default function TemplatesPage() {
     });
     setTemplateTasks(parseTemplateTasks(t.structureJson));
     setNewTaskName('');
+    setImportProjectId('');
     setShowModal(true);
   };
 
@@ -45,9 +54,55 @@ export default function TemplatesPage() {
     if (!newTaskName.trim()) return;
     setTemplateTasks((prev) => [
       ...prev,
-      { subTaskName: newTaskName.trim(), durationDays: 3, priorityId: 2, weightageValue: 1 },
+      {
+        subTaskId: -(Date.now() + prev.length),
+        parentSubTaskId: null,
+        subTaskName: newTaskName.trim(),
+        durationDays: 3,
+        priorityId: 2,
+        weightageValue: 1,
+      },
     ]);
     setNewTaskName('');
+  };
+
+  const removeTemplateTask = (idx) => {
+    setTemplateTasks((prev) => {
+      const target = prev[idx];
+      const targetId = target?.subTaskId;
+      return prev.filter((item, i) => i !== idx && (!targetId || item.parentSubTaskId !== targetId));
+    });
+  };
+
+  const handleImportFromProject = async () => {
+    if (!importProjectId) return;
+    try {
+      const res = await apiClient.get(`/subtasks/by-project/${importProjectId}`);
+      const list = res.data || [];
+      if (list.length === 0) {
+        toast.error('Selected project has no subtasks.');
+        return;
+      }
+      const mapped = list.map((s) => {
+        const start = s.startDate ? new Date(s.startDate) : null;
+        const end = s.endDate ? new Date(s.endDate) : null;
+        const days = start && end ? Math.max(1, Math.round((end.getTime() - start.getTime()) / 86_400_000)) : 3;
+        return {
+          subTaskId: s.subTaskId,
+          parentSubTaskId: s.parentSubTaskId ?? null,
+          subTaskName: s.subTaskName,
+          description: s.description || '',
+          durationDays: days,
+          priorityId: s.priorityId || 2,
+          weightageValue: s.weightageValue || 1,
+        };
+      });
+      setTemplateTasks((prev) => [...prev, ...mapped]);
+      setImportProjectId('');
+      toast.success(`Imported ${mapped.length} tasks from project!`);
+    } catch {
+      toast.error('Could not import tasks from selected project.');
+    }
   };
 
   const handleSave = async (e) => {
@@ -93,7 +148,7 @@ export default function TemplatesPage() {
         <div>
           <h1 style={{ fontSize: 22, fontWeight: 800 }}>Project Template Library</h1>
           <p style={{ color: 'var(--text-muted)', fontSize: 13 }}>
-            Create &amp; edit reusable project blueprints — import them when creating any new project
+            Create &amp; edit reusable project blueprints — import them into new or existing projects
           </p>
         </div>
         <button className="sf-btn sf-btn-primary" onClick={openCreate}>
@@ -140,7 +195,7 @@ export default function TemplatesPage() {
 
       {showModal && (
         <div className="sf-modal-overlay" onClick={() => setShowModal(false)}>
-          <div className="sf-modal" style={{ maxWidth: 620 }} onClick={(e) => e.stopPropagation()}>
+          <div className="sf-modal" style={{ maxWidth: 640 }} onClick={(e) => e.stopPropagation()}>
             <div className="sf-modal-header">
               <h2>{editingTemplate ? `Edit Template — ${editingTemplate.templateName}` : 'Create New Template'}</h2>
               <button className="sf-icon-btn" onClick={() => setShowModal(false)}><X size={16} /></button>
@@ -165,10 +220,28 @@ export default function TemplatesPage() {
                 <textarea className="sf-textarea" rows={2} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
               </div>
 
-              {/* Blueprint Subtasks Editor */}
-              <div style={{ padding: 12, borderRadius: 10, background: 'var(--bg-disabled)', border: '1px solid var(--border)' }}>
-                <label className="sf-label">Blueprint Subtasks ({templateTasks.length})</label>
-                <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
+              {/* Blueprint Subtasks Editor + Import from Project */}
+              <div style={{ padding: 12, borderRadius: 10, background: 'var(--bg-disabled)', border: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <label className="sf-label" style={{ margin: 0 }}>Blueprint Subtasks ({templateTasks.length})</label>
+
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <select className="sf-select" value={importProjectId} onChange={(e) => setImportProjectId(e.target.value)}>
+                    <option value="">-- Import tasks from an existing project --</option>
+                    {projects.map((p) => (
+                      <option key={p.taskId} value={p.taskId}>{p.taskName}</option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    className="sf-btn sf-btn-secondary sf-btn-sm"
+                    onClick={handleImportFromProject}
+                    disabled={!importProjectId}
+                  >
+                    <FolderInput size={14} /> Import
+                  </button>
+                </div>
+
+                <div style={{ display: 'flex', gap: 8 }}>
                   <input
                     className="sf-input"
                     placeholder="Add subtask step (e.g. Phase 1: Kickoff & Discovery)..."
@@ -185,15 +258,17 @@ export default function TemplatesPage() {
                     <Plus size={14} /> Add
                   </button>
                 </div>
+
                 {templateTasks.length > 0 && (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 170, overflowY: 'auto' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 190, overflowY: 'auto' }}>
                     {templateTasks.map((tt, idx) => (
-                      <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 10px', borderRadius: 8, background: 'var(--bg-card)', fontSize: 12.5 }}>
-                        <span>{idx + 1}. {tt.subTaskName || tt.name || tt.title}</span>
+                      <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 10px', borderRadius: 8, background: 'var(--bg-card)', fontSize: 12.5, paddingLeft: tt.parentSubTaskId ? 24 : 10 }}>
+                        <span>{tt.parentSubTaskId ? '↳ ' : `${idx + 1}. `}{tt.subTaskName || tt.name || tt.title}</span>
                         <button
                           type="button"
-                          onClick={() => setTemplateTasks((prev) => prev.filter((_, i) => i !== idx))}
-                          style={{ background: 'none', border: 'none', color: '#E34422', cursor: 'pointer' }}
+                          onClick={() => removeTemplateTask(idx)}
+                          style={{ background: 'none', border: 'none', color: '#EF4444', cursor: 'pointer' }}
+                          title="Remove task from template"
                         >
                           <Trash2 size={13} />
                         </button>
