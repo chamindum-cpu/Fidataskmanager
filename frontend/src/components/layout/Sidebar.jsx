@@ -122,7 +122,7 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen, setMobile
 
         {/* Admin-Only Management Section */}
         {isAdmin && (
-          <div style={{ marginTop: 12, paddingTop: 10, borderTop: '1px solid var(--border)' }}>
+          <div style={{ marginTop: 12, paddingTop: 10, borderTop: '1px solid var(--sidebar-border)' }}>
             {!collapsed && (
               <div
                 style={{
@@ -130,7 +130,7 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen, setMobile
                   fontWeight: 700,
                   letterSpacing: '0.07em',
                   textTransform: 'uppercase',
-                  color: 'var(--text-muted)',
+                  color: 'rgba(148, 163, 184, 0.88)',
                   padding: '0 12px 6px',
                 }}
               >
@@ -156,14 +156,14 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen, setMobile
 
         {/* ClickUp Pinned Favorites & Saved Filter Views */}
         {!collapsed && favorites.length > 0 && (
-          <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--border)' }}>
+          <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--sidebar-border)' }}>
             <div
               style={{
                 fontSize: 10.5,
                 fontWeight: 700,
                 letterSpacing: '0.07em',
                 textTransform: 'uppercase',
-                color: 'var(--text-muted)',
+                color: 'rgba(148, 163, 184, 0.88)',
                 padding: '0 12px 6px',
                 display: 'flex',
                 alignItems: 'center',

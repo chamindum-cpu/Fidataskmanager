@@ -67,7 +67,7 @@
   font-family: 'Poppins', sans-serif;
   font-size: 14px;
   font-weight: 700;
-  color: var(--text-primary);
+  color: #FFFFFF;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -75,7 +75,7 @@
 
 .sf-brand-sub {
   font-size: 10px;
-  color: var(--fida-green);
+  color: #38BDF8;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -135,7 +135,7 @@
   width: 3px;
   height: 60%;
   border-radius: 2px 0 0 2px;
-  background: var(--fida-green);
+  background: #38BDF8;
 }
 
 .sf-sidebar-footer {
@@ -202,8 +202,8 @@
 }
 
 .sf-icon-btn:hover {
-  border-color: var(--fida-green);
-  color: var(--text-primary);
+  border-color: var(--brand-primary);
+  color: var(--brand-primary);
   background: var(--bg-hover-blue);
 }
 
