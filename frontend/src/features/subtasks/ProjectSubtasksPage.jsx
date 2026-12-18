@@ -7,6 +7,7 @@ import {
   GanttChart,
   Plus,
   Trash2,
+  Edit3,
   List,
   LayoutGrid,
   Calendar as CalendarIcon,
@@ -54,6 +55,7 @@ export default function ProjectSubtasksPage() {
 
   const [activeView, setActiveView] = useState('list'); // 'list' | 'board' | 'calendar' | 'charts' | 'docs' | 'files' | 'hierarchy'
   const [hierarchyForm, setHierarchyForm] = useState({ userId: '', hierarchyLevel: 3, roleTitle: 'Team Member', canManageGantt: false });
+  const [editingHierarchyUser, setEditingHierarchyUser] = useState(null);
   const [collapsedParents, setCollapsedParents] = useState(() => new Set());
   const [dragRowId, setDragRowId] = useState(null);
   const [showAdd, setShowAdd] = useState(false);
@@ -460,8 +462,9 @@ export default function ProjectSubtasksPage() {
         roleTitle: hierarchyForm.roleTitle,
         canManageGantt: Boolean(hierarchyForm.canManageGantt),
       });
-      toast.success('Project hierarchy updated.');
+      toast.success(editingHierarchyUser ? 'Member hierarchy updated.' : 'Member assigned to project hierarchy.');
       setHierarchyForm({ userId: '', hierarchyLevel: 3, roleTitle: 'Team Member', canManageGantt: false });
+      setEditingHierarchyUser(null);
       qc.invalidateQueries({ queryKey: ['project-hierarchy', projectId] });
     } catch (err) {
       toast.error(err.response?.data?.message || 'Only Project Owner or Admin can assign hierarchy.');
@@ -1256,9 +1259,29 @@ export default function ProjectSubtasksPage() {
                       </td>
                       {isOwnerOrAdmin && (
                         <td>
-                          <button className="sf-btn sf-btn-danger sf-btn-sm" onClick={() => handleRemoveHierarchy(m.userId)}>
-                            <Trash2 size={13} />
-                          </button>
+                          <div style={{ display: 'flex', gap: 6 }}>
+                            <button
+                              type="button"
+                              className="sf-btn sf-btn-secondary sf-btn-sm"
+                              onClick={() => {
+                                setEditingHierarchyUser(m);
+                                setHierarchyForm({
+                                  userId: String(m.userId),
+                                  hierarchyLevel: m.hierarchyLevel,
+                                  roleTitle: m.roleTitle || 'Team Member',
+                                  canManageGantt: Boolean(m.canManageGantt),
+                                });
+                              }}
+                              title="Edit Hierarchy Level & Gantt Access"
+                            >
+                              <Edit3 size={13} /> Edit
+                            </button>
+                            {m.hierarchyId > 0 && (
+                              <button className="sf-btn sf-btn-danger sf-btn-sm" onClick={() => handleRemoveHierarchy(m.userId)} title="Remove custom override">
+                                <Trash2 size={13} />
+                              </button>
+                            )}
+                          </div>
                         </td>
                       )}
                     </tr>
