@@ -1,14 +1,15 @@
 import { NavLink, useLocation } from 'react-router-dom';
-import { LayoutDashboard, CheckSquare, Calendar, ListTodo, Menu } from 'lucide-react';
+import { LayoutDashboard, CheckSquare, Sparkles, Calendar, ListTodo, Menu } from 'lucide-react';
 
 const primaryTabs = [
   { to: '/dashboard', label: 'Board', icon: LayoutDashboard },
   { to: '/my-tasks', label: 'Tasks', icon: CheckSquare },
+  { to: '/ai-assistant', label: 'AI', icon: Sparkles },
   { to: '/schedule', label: 'Schedule', icon: Calendar },
   { to: '/todos', label: 'To-Dos', icon: ListTodo },
 ];
 
-const drawerRoutes = ['/docs', '/ai-assistant', '/profile', '/workload', '/automations', '/templates', '/admin'];
+const drawerRoutes = ['/docs', '/profile', '/workload', '/automations', '/templates', '/admin'];
 
 export default function MobileBottomNav({ onOpenMenu, mobileOpen }) {
   const { pathname } = useLocation();
