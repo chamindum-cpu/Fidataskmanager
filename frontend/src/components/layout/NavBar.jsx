@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Bell, Moon, Sun, CheckCheck, Search } from 'lucide-react';
+import { Bell, Moon, Sun, CheckCheck, Search, Menu } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
@@ -18,12 +18,22 @@ export default function NavBar({ onOpenMobile }) {
 
   return (
     <header className="sf-navbar">
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <div>
-          <div style={{ fontFamily: 'Poppins, sans-serif', fontWeight: 700, fontSize: 15.5 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+        {onOpenMobile && (
+          <button
+            type="button"
+            className="sf-icon-btn sf-mobile-menu-btn"
+            onClick={onOpenMobile}
+            title="Open Navigation Menu"
+          >
+            <Menu size={18} />
+          </button>
+        )}
+        <div style={{ minWidth: 0 }}>
+          <div style={{ fontFamily: 'Poppins, sans-serif', fontWeight: 700, fontSize: 15, whiteSpace: 'nowrap' }}>
             TASK MANAGER
           </div>
-          <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
+          <div className="sf-navbar-sub" style={{ fontSize: 11.5, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
             Client Portal: <strong>{clientCode}</strong>
           </div>
         </div>
@@ -33,39 +43,14 @@ export default function NavBar({ onOpenMobile }) {
       <button
         type="button"
         onClick={openCommandPalette}
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 10,
-          padding: '7px 14px',
-          borderRadius: 999,
-          border: '1px solid var(--border)',
-          background: 'var(--bg-input, var(--bg-disabled))',
-          color: 'var(--text-muted)',
-          cursor: 'pointer',
-          minWidth: 220,
-          maxWidth: 360,
-          flex: '0 1 320px',
-          fontSize: 12.5,
-          fontFamily: 'inherit',
-        }}
+        className="sf-cmd-trigger"
         title="Open Command Center (Ctrl + K)"
       >
-        <Search size={14} style={{ color: '#18A5DD', flexShrink: 0 }} />
-        <span style={{ flex: 1, textAlign: 'left', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+        <Search size={14} style={{ color: '#0EA5E9', flexShrink: 0 }} />
+        <span className="sf-cmd-text">
           Search tasks, docs, actions...
         </span>
-        <kbd
-          style={{
-            fontSize: 10.5,
-            fontWeight: 700,
-            padding: '2px 7px',
-            borderRadius: 6,
-            background: 'var(--bg-card)',
-            border: '1px solid var(--border)',
-            color: 'var(--text-secondary)',
-          }}
-        >
+        <kbd className="sf-cmd-kbd">
           Ctrl K
         </kbd>
       </button>
