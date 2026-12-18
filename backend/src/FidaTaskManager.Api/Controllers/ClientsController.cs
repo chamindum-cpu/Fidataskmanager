@@ -1,5 +1,6 @@
 ﻿using FidaTaskManager.Application.DTOs;
 using FidaTaskManager.Domain.Entities;
+using FidaTaskManager.Domain.Exceptions;
 using FidaTaskManager.Domain.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -26,6 +27,28 @@ public sealed class ClientsController : ApiControllerBase
             Email = request.Email, Phone = request.Phone, Address = request.Address, IsActive = true
         }, ct);
         return Ok(new { clientId = id });
+    }
+
+    [HttpPut("{clientId:int}")]
+    [Authorize(Roles = "SuperAdmin,Admin")]
+    public async Task<IActionResult> Update(int clientId, [FromBody] CreateClientRequest request, CancellationToken ct)
+    {
+        var existing = await _clients.GetByIdAsync(clientId, ct) ?? throw new NotFoundException("Client", clientId);
+        existing.ClientName = request.ClientName.Trim();
+        existing.ClientCode = request.ClientCode?.Trim();
+        existing.Address = request.Address;
+        await _clients.UpdateAsync(existing, ct);
+        return NoContent();
+    }
+
+    [HttpDelete("{clientId:int}")]
+    [Authorize(Roles = "SuperAdmin,Admin")]
+    public async Task<IActionResult> Delete(int clientId, CancellationToken ct)
+    {
+        var existing = await _clients.GetByIdAsync(clientId, ct) ?? throw new NotFoundException("Client", clientId);
+        existing.IsActive = false;
+        await _clients.UpdateAsync(existing, ct);
+        return NoContent();
     }
 
     [HttpGet("{clientId:int}/contacts")]

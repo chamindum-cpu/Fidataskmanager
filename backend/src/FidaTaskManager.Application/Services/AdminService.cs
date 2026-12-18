@@ -68,5 +68,15 @@ public sealed class AdminService : IAdminService
         return id;
     }
 
+    public async Task UpdateUserAsync(int userId, UpdateUserRequest request, int currentAdminId, CancellationToken ct = default)
+    {
+        var existing = await _users.GetByIdAsync(userId, ct) ?? throw new NotFoundException("User", userId);
+        existing.FullName = request.FullName.Trim();
+        existing.Email = request.Email.Trim();
+        existing.RoleName = string.IsNullOrWhiteSpace(request.RoleName) ? existing.RoleName : request.RoleName.Trim();
+        await _users.UpdateAsync(existing, ct);
+        await _audit.WriteAsync(new AuditLog { UserId = currentAdminId, Action = "UPDATE_USER", EntityType = "User", EntityId = userId.ToString() }, ct);
+    }
+
     public Task<IReadOnlyList<AuditLog>> GetAuditLogsAsync(int take = 100, CancellationToken ct = default) => _audit.GetRecentAsync(take, ct);
 }

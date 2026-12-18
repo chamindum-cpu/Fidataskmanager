@@ -31,6 +31,14 @@ public sealed class AdminController : ApiControllerBase
         return Ok(new { userId = await _admin.CreateUserAsync(request, CurrentUserId, ct) });
     }
 
+    [HttpPut("users/{id:int}")]
+    [Authorize(Roles = "SuperAdmin,Admin")]
+    public async Task<IActionResult> UpdateUser(int id, [FromBody] UpdateUserRequest request, CancellationToken ct)
+    {
+        await _admin.UpdateUserAsync(id, request, CurrentUserId, ct);
+        return NoContent();
+    }
+
     [HttpGet("audit-logs")]
     [Authorize(Roles = "SuperAdmin,Admin")]
     public async Task<IActionResult> GetAuditLogs([FromQuery] int take = 100, CancellationToken ct = default) =>
